@@ -180,6 +180,39 @@ export const bookingFilter = [
   },
 ];
 
+export const placesFilter = [
+  {
+    name: "name",
+    type: "string",
+    operator: "contains",
+  },
+  {
+    name: "placeType",
+    type: "string",
+    operator: "contains",
+  },
+  {
+    name: "status",
+    type: "string",
+    operator: "contains",
+  },
+  {
+    name: "verified",
+    type: "string",
+    operator: "contains",
+  },
+  {
+    name: "location",
+    type: "string",
+    operator: "contains",
+  },
+  {
+    name: "submittedBy",
+    type: "string",
+    operator: "contains",
+  },
+];
+
 export const allBookingFilter = [
   {
     name: "serviceType",

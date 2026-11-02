@@ -321,3 +321,59 @@ export const serviceProviderColumn = [
     render: ({ value }) => formatDate(value),
   },
 ];
+
+export const placesColumn = [
+  {
+    header: "Name",
+    name: "name",
+    defaultFlex: 1.5,
+  },
+  {
+    header: "Type",
+    name: "placeType",
+    defaultFlex: 1,
+  },
+  {
+    header: "Status",
+    name: "status",
+    defaultFlex: 1.2,
+  },
+  {
+    header: "Verified",
+    name: "verified",
+    defaultFlex: 0.8,
+    render: ({ value }) => formatVerifiedForCell(value),
+  },
+  {
+    header: "Pet Policy",
+    name: "petPolicy",
+    defaultFlex: 1.2,
+  },
+  {
+    header: "City",
+    name: "location",
+    defaultFlex: 1,
+    render: ({ value }) => formatLocationForCell(value),
+  },
+  {
+    header: "Phone",
+    name: "mobile",
+    defaultFlex: 1,
+  },
+  {
+    header: "Submitted By",
+    name: "submittedBy",
+    defaultFlex: 1.5,
+  },
+  {
+    header: "Source",
+    name: "source",
+    defaultFlex: 0.8,
+  },
+  {
+    header: "Created At",
+    name: "crdt",
+    defaultFlex: 1.5,
+    render: ({ value }) => formatDate(value),
+  },
+];

@@ -10,6 +10,8 @@ import VetDetailPage from "./DetailComponents/VetDetailPage";
 import CrecheDetailPage from "./DetailComponents/CrecheDetailPage";
 import NGODetailPage from "./DetailComponents/NGODetailPage";
 import ServiceProviderDetailPage from "./DetailComponents/ServiceProviderDetailPage";
+import getPlaceDetails from "../../utils/Functions/places/getPlaceDetails";
+import PlaceDetailPage from "./DetailComponents/PlaceDetailPage";
 
 const DetailPage = () => {
   const location = useLocation();
@@ -56,6 +58,11 @@ const DetailPage = () => {
           setData(userdata);
           setLoading(false);
         }
+        if (type === "places") {
+          const place = await getPlaceDetails(userName);
+          setData(place);
+          setLoading(false);
+        }
       } catch (err) {
         console.error("Error fetching details:", err);
         setLoading(false);
@@ -84,6 +91,8 @@ const DetailPage = () => {
       return <NGODetailPage data={data} />;
     case "serviceProviders":
       return <ServiceProviderDetailPage data={data} />;
+    case "places":
+      return <PlaceDetailPage data={data} />;
     default:
       return (
         <CContainer fluid>

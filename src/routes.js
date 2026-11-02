@@ -211,6 +211,12 @@ export const dashboardRoutesConfig = [
     },
   },
   {
+    path: "/dashboard/all-places",
+    Component: () => {
+      return <MasterTable type="places" />;
+    },
+  },
+  {
     path: "/dashboard/all-user",
     Component: () => {
       return <MasterTable type="users" />;

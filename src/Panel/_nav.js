@@ -10,6 +10,7 @@ import {
   cilBusAlt,
   cilUser,
   cilList,
+  cilLocationPin,
 } from "@coreui/icons";
 
 export const getNavConfig = (role) => {
@@ -60,6 +61,12 @@ export const getNavConfig = (role) => {
       name: "NGO",
       to: "/dashboard/all-ngo",
       icon: <CIcon icon={cilPencil} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Places",
+      to: "/dashboard/all-places",
+      icon: <CIcon icon={cilLocationPin} customClassName="nav-icon" />,
     },
     {
       component: CNavItem,
