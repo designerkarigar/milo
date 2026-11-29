@@ -8,6 +8,7 @@ import MarketPlace from "./pages/MarketPlace/index";
 import PrivacyPolicy from "./pages/PrivacyPolicy/index";
 import NoInternetPage from "./pages/SinglePages/NoInternetPage";
 import Terms from "./pages/Terms/index";
+import DeleteAccount from "./pages/DeleteAccount/index";
 import Events from "./pages/Events/index";
 import PortalBlogs from "./pages/Portal/PortalBlogs";
 import PortalView from "./pages/PortalView/index";
@@ -77,12 +78,24 @@ export const routesConfig = [
     Component: PrivacyPolicy,
   },
   {
+    path: "/privacy-policy",
+    Component: PrivacyPolicy,
+  },
+  {
     path: "/no_internet",
     Component: NoInternetPage,
   },
   {
     path: "/terms",
     Component: Terms,
+  },
+  {
+    path: "/terms-and-conditions",
+    Component: Terms,
+  },
+  {
+    path: "/delete-account",
+    Component: DeleteAccount,
   },
   {
     path: "events",

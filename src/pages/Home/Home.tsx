@@ -11,7 +11,8 @@ export const HomePage = () => {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "Milo",
+    "name": "Milo Social",
+    "legalName": "Milo Social Private Limited",
     "description": "India's leading pet care platform offering comprehensive services for all pets - dogs, cats, birds, fish, horses, cows, goats, and more. Find veterinarians, pet daycare creches, pet breeding, and NGO connections for every pet type.",
     "url": "https://milo.social",
     "logo": "https://milo.social/favicon.png",
@@ -25,11 +26,13 @@ export const HomePage = () => {
       "@type": "ContactPoint",
       "telephone": "+91-9927223949",
       "contactType": "customer service",
-      "email": "help@milo.social"
+      "email": "admin@milo.social"
     },
     "address": {
       "@type": "PostalAddress",
-      "addressLocality": "Gurugram",
+      "streetAddress": "Flat No. 87, Pocket B Lig Village, Hastsal, Hastal Village",
+      "addressLocality": "New Delhi",
+      "postalCode": "110059",
       "addressCountry": "IN"
     }
   };

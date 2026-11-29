@@ -19,6 +19,11 @@ Allow: /match-making
 Allow: /blogs
 Allow: /events
 Allow: /marketplace
+Allow: /terms-and-conditions
+Allow: /terms
+Allow: /privacy-policy
+Allow: /privacy_policy
+Allow: /delete-account
 
 # Sitemap location (update with your actual sitemap URL when available)
 Sitemap: https://milo.social/sitemap.xml

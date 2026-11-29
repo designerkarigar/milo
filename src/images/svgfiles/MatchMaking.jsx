@@ -28,7 +28,7 @@ export const MatchMaking = () => {
     "serviceType": "Pet Breeding and Matching Services",
     "provider": {
       "@type": "Organization",
-      "name": "Milo"
+      "name": "Milo Social"
     },
     "description": "Find the perfect breeding partner for your pet. Responsible pet breeding and matching services for dogs and cats. Connect with reputable breeders who prioritize animal welfare.",
     "areaServed": "India"

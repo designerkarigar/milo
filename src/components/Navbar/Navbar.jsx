@@ -182,6 +182,9 @@ export const Navbar = () => {
                       <a href="/my-bookings" className="user-menu-item">
                         My Bookings
                       </a>
+                      <a href="/delete-account" className="user-menu-item">
+                        Delete Account
+                      </a>
                       <button
                         type="button"
                         onClick={handleLogout}
@@ -243,6 +246,13 @@ export const Navbar = () => {
                   onClick={floatNavRemove}
                 >
                   My Bookings
+                </a>
+                <a
+                  href="/delete-account"
+                  className="res-list-item"
+                  onClick={floatNavRemove}
+                >
+                  Delete Account
                 </a>
                 <button
                   type="button"

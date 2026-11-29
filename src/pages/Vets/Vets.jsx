@@ -20,7 +20,7 @@ export const VetsPage = () => {
     "serviceType": "Veterinary Services",
     "provider": {
       "@type": "Organization",
-      "name": "Milo"
+      "name": "Milo Social"
     },
     "description": "Find trusted veterinarians and veterinary clinics for your pets. Book appointments with verified vets specializing in dog and cat care.",
     "areaServed": "India"
