@@ -1,25 +1,9 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { getAuthToken } from "./getAuthToken";
+import { apiClient, unwrapRecord } from "../Api/apiClient";
 
-const DEFAULT_LOCATION = {
-  city: "Noida",
-  zip: "201301",
-  country: "India",
-  state: "UP",
-  address: "Flat No. 1103, Gardenia Square, Sector-75",
-  lat: 28.671982403645234,
-  long: 77.21181524175785,
-};
-
+/** PUT /pets/:uid with AI-detected + user-edited details. Location is left unchanged. */
 export const updatePetFromAi = async ({ uid, name, imageUrl, aiData = {} }) => {
   if (!uid) {
     throw new Error("Missing pet uid");
-  }
-
-  const token = await getAuthToken();
-  if (!token) {
-    throw new Error("No authentication token available");
   }
 
   const payload = {
@@ -30,7 +14,6 @@ export const updatePetFromAi = async ({ uid, name, imageUrl, aiData = {} }) => {
         url: imageUrl,
       },
     ],
-    location: DEFAULT_LOCATION,
     petType: aiData.petType || "",
     breed: aiData.breed || "",
     breedCategory: aiData.breedCategory || "",
@@ -47,12 +30,6 @@ export const updatePetFromAi = async ({ uid, name, imageUrl, aiData = {} }) => {
       : [],
   };
 
-  const response = await axios.put(`${BaseUrl}/pets/${uid}`, payload, {
-    headers: {
-      token,
-    },
-  });
-
-  return response?.data?.response?.record || null;
+  const response = await apiClient.put(`/pets/${encodeURIComponent(uid)}`, payload);
+  return unwrapRecord(response);
 };
-

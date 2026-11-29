@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   CAvatar,
-  CBadge,
   CDropdown,
   CDropdownDivider,
   CDropdownHeader,
@@ -9,21 +8,18 @@ import {
   CDropdownMenu,
   CDropdownToggle,
 } from "@coreui/react";
-import {
-  cilBell,
-  cilCreditCard,
-  cilCommentSquare,
-  cilEnvelopeOpen,
-  cilFile,
-  cilLockLocked,
-  cilSettings,
-  cilTask,
-  cilUser,
-} from "@coreui/icons";
+import { cilLockLocked } from "@coreui/icons";
 import CIcon from "@coreui/icons-react";
 import { useNavigate } from "react-router-dom";
 import { _Logout } from "../../utils/Functions/Authentication/_Logout";
-import { getUserInfo } from "../../utils/Functions/Users/getUserInfo";
+import { loggedInUser } from "../../utils/Functions/Users/loggedInUser";
+import defaultAvatar from "../../images/Default_pfp.svg.png";
+
+const pickAvatarUrl = (user) =>
+  user?.profilePhoto ||
+  user?.photos?.find((photo) => photo?.isProfile)?.url ||
+  user?.photos?.[0]?.url ||
+  defaultAvatar;
 
 export const AppHeaderDropdown = () => {
   const navigate = useNavigate();
@@ -31,14 +27,18 @@ export const AppHeaderDropdown = () => {
   const [userInfo, setUserInfo] = useState(null);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        const userInfo = await getUserInfo();
-        setUserInfo(userInfo);
-      } catch (err) {
-        alert(err);
+        const user = await loggedInUser();
+        if (!cancelled) setUserInfo(user);
+      } catch {
+        // Avatar falls back to the default image.
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -52,12 +52,7 @@ export const AppHeaderDropdown = () => {
   return (
     <CDropdown variant="nav-item">
       <CDropdownToggle placement="bottom-end" className="py-0" caret={false}>
-        <CAvatar
-          src={
-            userInfo ? userInfo.photos[0].url : "https://picsum.photos/100/100"
-          }
-          size="md"
-        />
+        <CAvatar src={pickAvatarUrl(userInfo)} size="md" />
       </CDropdownToggle>
       <CDropdownMenu className="pt-0" placement="bottom-end">
         {/* <CDropdownHeader className="bg-light fw-semibold py-2">

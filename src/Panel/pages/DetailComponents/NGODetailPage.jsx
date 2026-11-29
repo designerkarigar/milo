@@ -97,10 +97,8 @@ const NGODetailPage = ({ data: initialData }) => {
         acceptedPayment: formData.acceptedPayment
           ? formData.acceptedPayment.split(",").map((item) => item.trim())
           : [],
-        photos: photos.map((photo) => ({
-          ...photo,
-          verified: photo.verified !== undefined ? photo.verified : true,
-        })),
+        // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
+        photos,
       };
 
       await updateNGO(initialData.uid, payload);

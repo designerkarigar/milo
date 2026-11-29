@@ -1,10 +1,10 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
+import { apiClient, unwrapFirst } from "../Api/apiClient";
 
-export const getVetDetails = async (userName) => {
+/** Admin: one vet by uid, including unverified listings. */
+export const getVetDetails = async (uid) => {
   try {
-    const userInfo = await axios.get(BaseUrl + `/web/vets/${userName}`);
-    return userInfo.data.response.record[0];
+    const response = await apiClient.get(`/vets/${encodeURIComponent(uid)}`);
+    return unwrapFirst(response);
   } catch (err) {
     throw new Error(err);
   }

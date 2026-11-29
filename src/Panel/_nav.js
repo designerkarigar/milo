@@ -102,7 +102,7 @@ export const getNavConfig = (role) => {
     {
       component: CNavItem,
       name: "Creche Bookings",
-      to: "/dashboard/BookingTable?type=creche",
+      to: "/dashboard/BookingTable?type=creches",
       icon: <CIcon icon={cilCat} customClassName="nav-icon" />,
     },
     {

@@ -636,22 +636,6 @@ export function getSightingsApiReportId(record) {
 }
 
 /**
- * Find a lost/found row when opening /lost-found/:id from URL (stable id, uid, or sightings API id).
- */
-export function findLostFoundRecordByRouteParam(rows, routeParam) {
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-  const decoded = routeParam ? decodeURIComponent(String(routeParam).trim()) : "";
-  if (!decoded) return null;
-  for (const x of rows) {
-    if (!x || typeof x !== "object") continue;
-    if (getLostFoundStableId(x) === decoded) return x;
-    if (String(x.uid || "").trim() === decoded) return x;
-    if (getSightingsApiReportId(x) === decoded) return x;
-  }
-  return null;
-}
-
-/**
  * `uid` path segment for PATCH `{BaseUrl}/lostAndFound/{uid}/reunited` (same style as other lostAndFound routes).
  * Prefer business `uid` on the row and the route param; then stable / sightings ids as fallback.
  */

@@ -1,6 +1,4 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { getAuthToken } from "../Pets/getAuthToken";
+import { apiClient } from "../Api/apiClient";
 
 function coerceList(payload) {
   if (payload == null) return [];
@@ -41,8 +39,6 @@ function pickClaimList(response) {
  * Body: { foundReportId, message, lostReportId? }
  */
 export async function createFoundPetMatchRequest(foundReportId, body) {
-  const token = await getAuthToken().catch(() => "");
-  if (!token) throw new Error("No authentication token available");
   const foundId = String(foundReportId || body?.foundReportId || "").trim();
   if (!foundId) throw new Error("Missing found report id");
 
@@ -53,9 +49,8 @@ export async function createFoundPetMatchRequest(foundReportId, body) {
   const lostId = String(body?.lostReportId || body?.lostReportUid || "").trim();
   if (lostId) payload.lostReportId = lostId;
 
-  const response = await axios.post(`${BaseUrl}/claim-requests`, payload, {
+  const response = await apiClient.post("/claim-requests", payload, {
     headers: {
-      token,
       "Content-Type": "application/json",
       Accept: "application/json",
     },
@@ -68,10 +63,8 @@ export async function createFoundPetMatchRequest(foundReportId, body) {
  * GET /v1/claim-requests/received
  */
 export async function fetchIncomingMatchRequests() {
-  const token = await getAuthToken().catch(() => "");
-  if (!token) throw new Error("No authentication token available");
-  const response = await axios.get(`${BaseUrl}/claim-requests/received`, {
-    headers: { token, Accept: "application/json" },
+  const response = await apiClient.get("/claim-requests/received", {
+    headers: { Accept: "application/json" },
   });
   return pickClaimList(response);
 }
@@ -90,18 +83,15 @@ function assertClaimStatus(status) {
  * @param {string} claimId — claim `_id` from POST create or GET /claim-requests/received
  */
 export async function patchClaimRequestStatus(claimId, status) {
-  const token = await getAuthToken().catch(() => "");
-  if (!token) throw new Error("No authentication token available");
   const id = String(claimId || "").trim();
   if (!id) throw new Error("Missing claim id");
   const normalizedStatus = assertClaimStatus(status);
 
-  const response = await axios.patch(
-    `${BaseUrl}/claim-requests/${encodeURIComponent(id)}`,
+  const response = await apiClient.patch(
+    `/claim-requests/${encodeURIComponent(id)}`,
     { status: normalizedStatus },
     {
       headers: {
-        token,
         "Content-Type": "application/json",
         Accept: "application/json",
       },

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
-import { fetchLostAndFound } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchMyLostAndFoundReports } from "../../utils/Functions/LostFound/lostAndFoundApi";
 import { createFoundPetMatchRequest } from "../../utils/Functions/LostFound/lostFoundMatchRequestApi";
 import {
   getLostFoundStableId,
@@ -45,7 +45,7 @@ export function LostFoundMightBeMyPetModal({
     (async () => {
       try {
         setLoadingLost(true);
-        const list = await fetchLostAndFound({});
+        const list = await fetchMyLostAndFoundReports();
         const rows = list.map(normalizeLostFoundRecord);
         const mine = filterActiveLostReports(rows).filter((r) => isLostFoundReportOwner(r, currentUser));
         if (!cancelled) setLostRows(mine);

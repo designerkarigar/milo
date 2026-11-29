@@ -9,13 +9,25 @@ import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
 import { StyledLostFoundSighting } from "./lostFoundSightingStyled";
 import { createSighting } from "../../utils/Functions/LostFound/sightingsApi";
-import { fetchLostAndFound } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchLostAndFoundById } from "../../utils/Functions/LostFound/lostAndFoundApi";
 import {
-  findLostFoundRecordByRouteParam,
   isLostReportMarkedReunited,
   normalizeLostFoundRecord,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
 import { uploadPetImageToFirebase } from "../../utils/Functions/Pets/uploadPetImageToFirebase";
+
+/** `YYYY-MM-DDTHH:mm` in the browser's local time zone, as `<input type="datetime-local">` expects. */
+function toLocalDateTimeInputValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+async function fetchReportRow(reportId) {
+  const row = await fetchLostAndFoundById(reportId);
+  return row ? normalizeLostFoundRecord(row) : null;
+}
 
 function useUserGeo() {
   const [coords, setCoords] = useState(null);
@@ -62,9 +74,7 @@ export const LostFoundSightingPage = () => {
     let cancelled = false;
     (async () => {
       try {
-        const list = await fetchLostAndFound({});
-        const rows = list.map(normalizeLostFoundRecord);
-        const row = findLostFoundRecordByRouteParam(rows, reportId);
+        const row = await fetchReportRow(reportId);
         if (cancelled || !row) return;
         if (isLostReportMarkedReunited(row)) {
           toast.info("This pet has already been marked as reunited — new sightings are closed.");
@@ -81,7 +91,7 @@ export const LostFoundSightingPage = () => {
 
   useEffect(() => {
     if (!seenAt) {
-      setSeenAt(new Date().toISOString().slice(0, 16));
+      setSeenAt(toLocalDateTimeInputValue(new Date()));
     }
   }, [seenAt]);
 
@@ -142,9 +152,7 @@ export const LostFoundSightingPage = () => {
 
     try {
       setSaving(true);
-      const list = await fetchLostAndFound({});
-      const rows = list.map(normalizeLostFoundRecord);
-      const row = findLostFoundRecordByRouteParam(rows, reportId);
+      const row = await fetchReportRow(reportId);
       if (row && isLostReportMarkedReunited(row)) {
         toast.info("This pet has already been marked as reunited — new sightings are closed.");
         navigate(`/lost-found/${encodeURIComponent(reportId)}`);

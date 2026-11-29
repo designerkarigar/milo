@@ -3,6 +3,12 @@
 Inventory of what the web app does today, from a full code read on 2026-11-28.
 Status key: ✅ Working · ⚠️ Partial / has known defect · 🚧 Stub / placeholder · ❌ Broken
 
+> **Phase 0 update (2026-11-29):** these rows' defects are fixed and they are now ✅ (pending a signed-in/admin live test):
+> 3.2, 3.3 (no hard-coded location) · 4.2 (free vets bookable) · 5.1 (browse shows all reports, "Page 1") ·
+> 5.3, 5.7, 5.9 (fetch by id / my reports) · 5.5 (local seen-at time) · 6.3, 6.4 (all vets/creches) ·
+> 6.9–6.12 (no photo auto-approve) · 6.10/6.16 (`creches` booking type) · 6.14 (disable / enable / global sign-out) · 6.19 (events token).
+> The table rows below still describe the pre-fix state for traceability.
+
 Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (relative to `BaseUrl` = `/v1`).
 
 ---

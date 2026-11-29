@@ -1,70 +1,11 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { auth } from "../../../firebase";
-import { onAuthStateChanged } from "firebase/auth";
-
-// Helper function to wait for auth to be ready
-const waitForAuth = () => {
-  return new Promise((resolve) => {
-    if (auth.currentUser) {
-      resolve(auth.currentUser);
-      return;
-    }
-    
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      unsubscribe();
-      resolve(user);
-    });
-    
-    setTimeout(() => {
-      unsubscribe();
-      resolve(auth.currentUser);
-    }, 5000);
-  });
-};
-
-// Helper function to get auth token
-const getAuthToken = async () => {
-  const currentUser = await waitForAuth();
-  
-  if (currentUser) {
-    try {
-      const token = await currentUser.getIdToken();
-      return token;
-    } catch (error) {
-      console.error("Error getting Firebase token:", error);
-    }
-  }
-  
-  const idToken = localStorage.getItem("idToken");
-  return idToken;
-};
+import { apiClient, apiErrorMessage, assertOk } from "../Api/apiClient";
 
 export const createVetBooking = async (bookingData) => {
-  const token = await getAuthToken();
-  
-  if (!token) {
-    throw new Error("No authentication token available");
-  }
-
-  const config = {
-    headers: {
-      token: token,
-      "Content-Type": "application/json",
-    },
-  };
-
   try {
-    const response = await axios.post(
-      BaseUrl + `/bookings/vets`,
-      bookingData,
-      config
-    );
-    
+    const response = await apiClient.post("/bookings/vets", bookingData);
+    assertOk(response, "Failed to create booking");
     return response.data;
   } catch (err) {
-    console.error("Error creating vet booking:", err);
-    throw new Error(err.response?.data?.message || "Failed to create booking");
+    throw new Error(apiErrorMessage(err, "Failed to create booking"));
   }
 };
-

@@ -204,7 +204,8 @@ Counts match the rows in section 2 (⛔ rows excluded).
 
 Each phase is shippable on its own. Phases 1–3 need **no backend changes** except where flagged.
 
-### Phase 0 — Stabilize what exists (≈1 week)
+### Phase 0 — Stabilize what exists (≈1 week) — ✅ DONE 2026-11-29 (signed-in/admin flows pending live test)
+Extra fix found during Phase 0: L&F browse for signed-in users returned only their own reports (missing `useQueryFilter=true`).
 Fix the defects already documented in `PROJECT_CONTEXT.md` before adding features.
 | # | Item | Effort |
 |---|---|---|
@@ -284,6 +285,8 @@ Backend notes: backfill `serviceOwner` on legacy bookings; market collection is 
 | Notification send endpoints (`sendMsg*`) have no admin gate | Never call them from web; use `trigger` (admin) | Backend (security) |
 | `PLACES_PUBLIC_STATUSES` includes PENDING_REVIEW | Unmoderated venues visible on public directory | Product decision |
 | Legacy bookings missing `serviceOwner` | Provider inbox incomplete | Backend data backfill |
+| `/cognitoAdminOperations/*` routed to milo-api (no handler); milo-auth expects `/idpAdminOperations/*` (no route) | Admin Disable / Enable / Global sign-out / Delete user fail for every client | Backend / API Gateway |
+| ~~Dev API authorizer returns HTTP 500 for valid Cognito tokens~~ ✅ fixed 2026-11-29 by redeploying milo-auth | — | — |
 | No analytics/metrics endpoint | Admin dashboard stays empty | Backend |
 | User cancel of own booking — allowed path unclear (`updateStatus` is owner/admin) | Needs confirmation before building cancel | Backend |
 

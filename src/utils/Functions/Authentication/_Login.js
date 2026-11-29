@@ -4,7 +4,6 @@ import {
   Union,
 } from "../Others/Setter_GetterLocalStorage";
 import { isValid } from "../Others/isValid";
-import { getUserInfo } from "../Users/getUserInfo";
 import { BaseUrl } from "../../Constants/Url";
 import { loggedInUser } from "../Users/loggedInUser";
 

@@ -6,7 +6,7 @@ import Footer from "../../components/Footer";
 import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
-import { fetchLostAndFound } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchLostAndFoundBrowse } from "../../utils/Functions/LostFound/lostAndFoundApi";
 import {
   getLostFoundStableId,
   getNormalizedLostFoundStatus,
@@ -33,23 +33,12 @@ const DEFAULT_FILTERS = {
   radius: "",
 };
 
-function hasActiveFilters(filters) {
-  return Object.entries(filters).some(([key, value]) => {
-    const normalized = String(value || "").trim();
-    if (!normalized) return false;
-    if (key === "status" || key === "gender") return normalized !== "ALL";
-    return true;
-  });
-}
-
 function buildLostFoundQueryParams(filters, pageNo, userCoords) {
+  // fetchLostAndFoundBrowse adds `useQueryFilter=true` and merges in the user's own reports.
   const params = {
     pageNo,
     pageSize: PAGE_SIZE,
   };
-
-  const activeFilters = hasActiveFilters(filters);
-  if (activeFilters) params.useQueryFilter = true;
 
   if (filters.status && filters.status !== "ALL") params.status = filters.status;
   if (filters.gender && filters.gender !== "ALL") params.gender = filters.gender;
@@ -173,7 +162,7 @@ export const LostFoundPage = () => {
 
       try {
         setLoading(true);
-        const record = await fetchLostAndFound(params);
+        const record = await fetchLostAndFoundBrowse(params);
         setItems(normalizeLostFoundRecords(record));
       } catch (error) {
         toast.error(String(error?.message || error));
@@ -473,7 +462,7 @@ export const LostFoundPage = () => {
                 >
                   Previous
                 </button>
-                <span className="pagination-page">Page {pageNo}</span>
+                <span className="pagination-page">Page {pageNo + 1}</span>
                 <button type="button" className="pill" onClick={goToNextPage} disabled={!canGoNext || loading}>
                   Next
                 </button>

@@ -1,10 +1,10 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
+import { apiClient, unwrapFirst } from "../Api/apiClient";
 
-const getCrecheDetails = async (userName) => {
+/** Admin: one creche by uid, including unverified listings. */
+const getCrecheDetails = async (uid) => {
   try {
-    const userInfo = await axios.get(BaseUrl + `/web/creches/${userName}`);
-    return userInfo.data.response.record[0];
+    const response = await apiClient.get(`/creches/${encodeURIComponent(uid)}`);
+    return unwrapFirst(response);
   } catch (err) {
     throw new Error(err);
   }

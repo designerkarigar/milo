@@ -1,19 +1,9 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { getAuthToken } from "./getAuthToken";
+import { apiClient } from "../Api/apiClient";
 
 /**
  * PUT /pets/:id — body uses storage field names (e.g. availableForAdoption).
+ * Returns the raw axios response (callers read `data.response.record`).
  */
 export async function updatePetRecord(petId, payload) {
-  const token = await getAuthToken();
-  if (!token) {
-    throw new Error("No authentication token available");
-  }
-
-  const response = await axios.put(`${BaseUrl}/pets/${petId}`, payload, {
-    headers: { token },
-  });
-
-  return response;
+  return apiClient.put(`/pets/${encodeURIComponent(petId)}`, payload);
 }

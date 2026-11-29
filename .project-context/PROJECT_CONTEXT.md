@@ -37,14 +37,21 @@ Backend-vs-web gap analysis + phased roadmap: see `FEATURE_GAP_PLAN.md` (Phase 0
   (GET `/loggedInUser`, POST `/user` when `userName === "Guest"`) → localStorage `idToken`, `username`, `role`, `token=1`.
 - Admin `/login`: Cognito via POST `/auth/signIn` (`_Login`) → same localStorage keys.
 - `/dashboard` guard = `ProtectedRoute` reading localStorage `token===1` (client-only). Admin nav when `role==="admin"`. Backend must enforce.
-- Token for calls: prefer `getAuthToken()` (`utils/Functions/Pets/getAuthToken.js`, waits for Firebase, falls back to localStorage).
-  Older utils read `localStorage.idToken` directly; ~6 files carry a private copy of waitForAuth/getAuthToken.
+- Token for calls: single `getAuthToken()` in `utils/Functions/Authentication/getAuthToken.js` — stored Cognito token
+  when the session is an admin (Cognito `iss`), else fresh Firebase ID token, else stored token. Injected automatically by
+  `apiClient`. Not-yet-migrated utils (blogs, ngo, services, places, admin bookings, user lists) still read
+  `localStorage.idToken` directly — migrate them to `apiClient` when touched.
 - Logout: `AuthContext.signOut` signs out Firebase + Cognito and resets localStorage (`idToken="0"`, `username="none"`).
 
 ## Conventions to follow (co-developer rules)
-- New API call → new file in `src/utils/Functions/<Domain>/`, use `BaseUrl` + `getAuthToken()` (never module-level token reads),
-  `token` header, unwrap `response.data.response.record`, throw `Error` with backend `message` when present.
-- Backend validation errors may arrive as HTTP 200 + `{ status: "error" }` (see `places/updatePlace.js`) — check body status.
+- New API call → new file in `src/utils/Functions/<Domain>/` using `apiClient` from `utils/Functions/Api/apiClient.js`
+  (relative paths, token added by interceptor; per-request `skipAuth: true` for public `/web/*`, `optionalAuth: true` when
+  signed-out calls are allowed). Unwrap with `unwrapRecord` / `unwrapList` / `unwrapFirst`; errors via `apiErrorMessage`.
+- Backend validation errors may arrive as HTTP 200 + `{ status: "error" }` — call `assertOk(response)` on writes.
+- Backend scoping gotcha (verified live 2026-11-29): a signed-in generic GET WITHOUT `useQueryFilter=true` returns ONLY the
+  caller's own records; WITH it returns everyone's EXCEPT the caller's own. Browse lists → `useQueryFilter=true`;
+  admin "all records" tables → `fetchEntireCollection(path)` (merges both). By-id GETs are unaffected.
+- Entity ids: API responses strip Mongo `_id`; `uid` is the id for every by-id route (`/lostAndFound/{uid}`, sightings `reportId`).
 - Public reads → `/web/*` endpoints (no token). Admin lists → authenticated endpoints with real pagination, never the public `/web` lists.
 - `serviceType` / booking types = backend DB table names: `vets`, `creches`, `ngo`, `services`, `places`.
 - Media: render with `resolveS3UrlForDisplay` (rewrites raw S3 → CloudFront); fallback signed URL via `tryGetSignedPublicUrl`.
@@ -66,17 +73,55 @@ Backend-vs-web gap analysis + phased roadmap: see `FEATURE_GAP_PLAN.md` (Phase 0
 - DECISION 2026-11-28: stay on the current React + CRA stack. No Vite migration, no new frameworks or libraries
   (e.g. TanStack Query) unless the user explicitly revisits it. Improvements happen within the existing stack.
 
-## Known defects (open as of 2026-11-28)
-- disable/enable/signOutGlobally user utils pass `config` as axios body → no token header; disable/enable send no username.
-- `Events/events.js` reads idToken at module load → stale/absent token for admin event CRUD.
-- Admin MasterTable vets/creches use public `getVets()/getCreches()` (pageSize 20, `/web`).
-- Creche booking links use `type=creche` (backend expects `creches`).
-- L&F details/sighting/claim modal find report by scanning page 1 of GET `/lostAndFound`.
-- `createPet`/`updatePetFromAi` hardcode a specific Noida street address as pet location.
-- Admin detail Save marks undecided photos `verified:true`.
-- Vet booking disabled when `consultationFee` is 0. Sighting default `seenAt` is UTC shown as local.
-- `AppHeaderDropdown` calls `getUserInfo()` without username; crashes when user has no photos.
-- `public/index.html` loads 4 non-existent jQuery/Bootstrap scripts (404 every page).
+## Phase 0 — done 2026-11-29 (see FEATURE_GAP_PLAN.md)
+- Shared `apiClient` + single `getAuthToken`; 6 duplicated waitForAuth/getAuthToken copies removed.
+- Admin disable/enable/global-sign-out fixed (token header; disable/enable body `{username}`; sign-out is GET `?username=`).
+- events.js token per call; admin vets/creches tables + detail use authenticated `useQueryFilter` / `/{type}/{uid}`.
+- Creche booking type `creches`; admin Save no longer auto-approves undecided photos.
+- L&F: browse always `useQueryFilter=true` (signed-in users previously saw only their own reports); detail/sighting/
+  sighting-detail fetch `GET /lostAndFound/{uid}`; claim modal uses `fetchMyLostAndFoundReports`; pager shows Page 1.
+- Pet create/update no longer send a hard-coded address (backend defaults to owner profile location).
+- Free vet booking allowed; sighting `seenAt` default uses local time; admin header avatar via `/loggedInUser`.
+- Removed dead jQuery/Bootstrap script tags, `interceptor.js`, `checkVerification.js`, `Pets/getAuthToken.js`.
+- Verified: dev build compiles, eslint clean on touched files, public pages render with no console exceptions (CDP check).
+- Live-verified 2026-11-29 with a public (Firebase) user token, read-only: L&F browse now returns all users' reports
+  (old call returned only the caller's 1); `GET /lostAndFound/{uid}` + detail page work for other users' reports incl. page 2;
+  "my reports" stays scoped; admin vets list 14/14 incl. caller's own; `/vets/{uid}`, `/creches/{uid}` work.
+- "verify changes" run 2026-11-29: 20/20 throwaway Jest tests (auth token selection, apiClient modes/helpers, caller
+  request shapes, merges) + live test-DB writes: pet create (location = owner profile, no hard-coded address) / update /
+  delete; ₹0 vet booking accepted; sighting on own report; admin panel renders (admin nav, creches link, vets/creches
+  tables incl. unverified, avatar) with no exceptions. Fixes from the review: L&F browse now merges the user's OWN reports
+  on page 0 (`fetchLostAndFoundBrowse`, parallel) — `useQueryFilter=true` alone hid them; getAuthToken listener hardening.
+  NOT verified: admin flows with a Cognito token (dev authorizer returns 500 — see Known defects).
+  Test data left in test DB: one ₹0 vet booking, one sighting on the tester's own L&F report.
+
+## Known defects (open)
+- ✅ RESOLVED 2026-11-29 (milo-auth redeployed from repo): admin Cognito login works on dev; admin panel + admin
+  API verified live (role=admin, vets 14/14, creches 10/10, creches bookings 16 vs creche 0, events create/edit/delete,
+  booking status change, manage-user, no alerts/exceptions). History of the issue kept below for reference.
+- (was) **BACKEND/INFRA — Cognito tokens fail on the dev API (deployed authorizer ≠ repo code):** requests with a valid
+  Cognito admin ID token get `HTTP 500 {"message":null}`, `x-amzn-ErrorType: AuthorizerConfigurationException`
+  (Firebase tokens pass; garbage tokens get a clean 403). Diagnosed 2026-11-29: token verifies locally with
+  aws-jwt-verify; `milo_auth_keys` type 7 has correct USER_POOL_ID + CLIENT_ID; the REPO's milo-auth handler, run
+  locally against the same DB, returns a valid Allow policy for that token. Every failure path in the repo code returns
+  a Deny (403), so a 500 means the deployed authorizer Lambda is a different build/config.
+  ROOT CAUSE CONFIRMED (CloudWatch + deployed code, 2026-11-29): deployed `milo-auth` ($LATEST, last modified
+  2026-01-04) logs "Token is valid" then returns `context = <all token claims>` (only `firebase` deleted). Cognito ID
+  tokens carry `amr: ["pwd"]` (array) → API Gateway rejects non-primitive context → AuthorizerConfigurationException.
+  Repo code sends no context → works. Fix = redeploy milo-auth from repo (no code change needed).
+  Admin panel logins via `/login` get no data on dev until then.
+- **SECURITY:** app AWS credentials in `milo_auth_keys` (type 6) are the AWS ROOT account; deployed milo-auth bundle
+  includes `db/dummy-data/milo_auth_keys.json`. Replace with least-privilege IAM, rotate root keys.
+  Build scripts fixed 2026-11-29 (milo-base Auth/Chat/Jobs .bat, API .bat/.sh): bundles now ship only `db/LocalCache.js`;
+  already-deployed Lambdas/EC2 bundles still contain the old db folder until rebuilt + redeployed.
+- **BACKEND/INFRA — admin user ops cannot work from any client:** API Gateway routes `/cognitoAdminOperations/{action}`
+  to the milo-api Lambda, which has no handler ("Entity type is unknown"); the real handler (milo-auth
+  `manageCognitoAdminOperations`) only answers `/idpAdminOperations/*`, which has no gateway route. Affects Disable,
+  Enable, Global sign-out and Delete user. Web calls are correct (token, body/query, GET for sign-out) once routed.
+- Admin NGO / services / users tables use `useQueryFilter=true` only → miss the admin's own records; switch to
+  `fetchEntireCollection` when touched.
 - Testimonial hotlinks dogtopia.com icons + copied claims; Privacy Policy references old EC2 host; Terms page empty.
-- Dead code: `interceptor.js`, empty `checkVerification.js`, `useEditMode` (unused), `Card`, `/register` stub.
+- Dead code: `useEditMode` (unused), `Card`, `/register` stub.
 - Perf: Blog list fetches full HTML of every blog for thumbnails; L&F cards fetch sightings per card.
+- Signed-out visit to an L&F detail URL shows "Network Error" (API gateway rejects token-less calls without CORS headers);
+  L&F pages should redirect to login like the list page does.

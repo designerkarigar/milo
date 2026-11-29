@@ -1,24 +1,14 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
+import { apiClient, apiErrorMessage, assertOk } from "../Api/apiClient";
 
+/** Admin: disable a Cognito user (body `{ username }`). */
 export const disableUser = async (cognitoUsername) => {
-  const idToken = localStorage.getItem("idToken");
-  const payload = {
-    username: cognitoUsername,
-  };
-  const config = {
-    headers: {
-      token: idToken,
-    },
-  };
   try {
-    const userInfo = await axios.put(
-      BaseUrl + `/cognitoAdminOperations/disableUser`,
-      config,
-      payload
-    );
-    return userInfo.data.response.record[0];
+    const response = await apiClient.put("/cognitoAdminOperations/disableUser", {
+      username: cognitoUsername,
+    });
+    assertOk(response, "Could not disable user.");
+    return response.data;
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Could not disable user."));
   }
 };

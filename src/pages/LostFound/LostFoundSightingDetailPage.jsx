@@ -4,13 +4,12 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
-import { fetchLostAndFound } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchLostAndFoundById } from "../../utils/Functions/LostFound/lostAndFoundApi";
 import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightingsApi";
 import {
   formatRelativeShort,
   formatSightingClock,
   formatSightingFullTimestamp,
-  getLostFoundStableId,
   getNormalizedLostFoundStatus,
   getSightingsApiReportId,
   normalizeLostFoundRecord,
@@ -33,15 +32,8 @@ export const LostFoundSightingDetailPage = () => {
     (async () => {
       try {
         setLoading(true);
-        const list = await fetchLostAndFound({});
-        const rows = list.map(normalizeLostFoundRecord);
-        const found =
-          rows.find(
-            (x) =>
-              getLostFoundStableId(x) === decodedUid ||
-              String(x?.uid || "") === decodedUid ||
-              getSightingsApiReportId(x) === decodedUid
-          ) || null;
+        const row = await fetchLostAndFoundById(decodedUid);
+        const found = row ? normalizeLostFoundRecord(row) : null;
         setReport(found);
         if (!found) {
           setSighting(null);

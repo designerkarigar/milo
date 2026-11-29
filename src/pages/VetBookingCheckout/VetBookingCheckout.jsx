@@ -91,10 +91,10 @@ export const VetBookingCheckoutPage = () => {
     }
   }, [vet, selectedDate]);
 
-  // Calculate amount when date and time are selected
+  // Calculate amount when date and time are selected (vets without a fee are booked at ₹0)
   useEffect(() => {
-    if (selectedDate && selectedTimeSlot && vet?.consultationFee) {
-      setAmount(vet.consultationFee);
+    if (selectedDate && selectedTimeSlot) {
+      setAmount(Number(vet?.consultationFee) || 0);
     } else {
       setAmount(0);
     }
@@ -112,14 +112,6 @@ export const VetBookingCheckoutPage = () => {
       return { hours, minutes };
     }
     return null;
-  };
-
-  // Add hours to time object
-  const addHours = (time, hoursToAdd) => {
-    return {
-      hours: (time.hours + hoursToAdd) % 24,
-      minutes: time.minutes
-    };
   };
 
   // Format time object to string (HH:MM)
@@ -146,17 +138,6 @@ export const VetBookingCheckoutPage = () => {
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const year = date.getFullYear();
     return `${day}/${month}/${year}`;
-  };
-
-  // Get current date and time in required format
-  const getCurrentDateTime = () => {
-    const now = new Date();
-    const bookingDate = formatDate(now.toISOString().split('T')[0]);
-    const hours = String(now.getHours()).padStart(2, "0");
-    const minutes = String(now.getMinutes()).padStart(2, "0");
-    const seconds = String(now.getSeconds()).padStart(2, "0");
-    const bookingTime = `${hours}:${minutes}:${seconds}`;
-    return { bookingDate, bookingTime };
   };
 
   // Get timezone
@@ -206,7 +187,6 @@ export const VetBookingCheckoutPage = () => {
     }
 
     try {
-      const { bookingDate, bookingTime } = getCurrentDateTime();
       const selectedTime = selectedTimeSlot.split(" - ")[0]; // Get start time from slot
       
       const bookingData = {
@@ -345,7 +325,7 @@ export const VetBookingCheckoutPage = () => {
                   )}
 
                   {/* Booking Summary */}
-                  {(selectedDate && selectedTimeSlot && amount > 0) && (
+                  {(selectedDate && selectedTimeSlot) && (
                     <div className="booking-summary">
                       <h3>Booking Summary</h3>
                       <div className="summary-item">
@@ -377,7 +357,7 @@ export const VetBookingCheckoutPage = () => {
                     </button>
                     <button
                       type="submit"
-                      disabled={loading || !selectedDate || !selectedTimeSlot || amount === 0}
+                      disabled={loading || !selectedDate || !selectedTimeSlot}
                       className="submit-button"
                     >
                       {loading ? (

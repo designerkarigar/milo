@@ -101,10 +101,8 @@ const VetDetailPage = ({ data: initialData }) => {
         languagesSpoken: formData.languagesSpoken
           ? formData.languagesSpoken.split(",").map((lang) => lang.trim())
           : [],
-        photos: photos.map((photo) => ({
-          ...photo,
-          verified: photo.verified !== undefined ? photo.verified : true,
-        })),
+        // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
+        photos,
       };
 
       await updateVet(initialData.uid, payload);

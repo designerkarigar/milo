@@ -1,72 +1,11 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { auth } from "../../../firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { apiClient, unwrapList } from "../Api/apiClient";
 
-// Helper function to wait for auth to be ready
-const waitForAuth = () => {
-  return new Promise((resolve) => {
-    if (auth.currentUser) {
-      resolve(auth.currentUser);
-      return;
-    }
-    
-    // Wait for auth state to be ready
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      unsubscribe(); // Unsubscribe after first change
-      resolve(user);
-    });
-    
-    // Timeout after 5 seconds
-    setTimeout(() => {
-      unsubscribe();
-      resolve(auth.currentUser);
-    }, 5000);
-  });
-};
-
-// Helper function to get auth token (Firebase or localStorage)
-const getAuthToken = async () => {
-  // Wait for auth to be ready first
-  const currentUser = await waitForAuth();
-  
-  if (currentUser) {
-    try {
-      const token = await currentUser.getIdToken();
-      return token;
-    } catch (error) {
-      console.error("Error getting Firebase token:", error);
-    }
-  }
-  
-  // Fallback to localStorage token
-  const idToken = localStorage.getItem("idToken");
-  return idToken;
-};
-
+/** The signed-in user's pets (backend scopes the list to the caller). */
 export const getPets = async () => {
-  const token = await getAuthToken();
-  
-  if (!token) {
-    throw new Error("No authentication token available");
-  }
-
-  const config = {
-    headers: {
-      token: token,
-    },
-  };
-
   try {
-    const response = await axios.get(
-      BaseUrl + `/pets?useQueryFilter=false`,
-      config
-    );
-    
-    // Return full record data for display
-    return response.data.response.record || [];
+    const response = await apiClient.get("/pets", { params: { useQueryFilter: false } });
+    return unwrapList(response);
   } catch (err) {
     throw new Error(err);
   }
 };
-

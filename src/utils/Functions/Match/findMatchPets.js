@@ -1,6 +1,7 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { getAuthToken } from "../Pets/getAuthToken";
+import { apiClient, unwrapList } from "../Api/apiClient";
+
+const isBlankParam = (value) =>
+  value === null || value === undefined || (typeof value === "string" && value.trim() === "");
 
 export const findMatchPets = async ({
   pageNo = 1,
@@ -11,47 +12,19 @@ export const findMatchPets = async ({
   age,
   weight,
 }) => {
-  const token = await getAuthToken();
-  if (!token) {
-    throw new Error("No authentication token available");
-  }
-
-  const optionalParams = {
-    petType,
-    gender,
-    breed,
-    age,
-    weight,
-  };
-
-  const filteredOptionalParams = Object.entries(optionalParams).reduce(
-    (acc, [key, value]) => {
-      if (value === null || value === undefined) {
-        return acc;
-      }
-
-      if (typeof value === "string" && value.trim() === "") {
-        return acc;
-      }
-
-      acc[key] = value;
-      return acc;
-    },
+  const optionalParams = Object.entries({ petType, gender, breed, age, weight }).reduce(
+    (acc, [key, value]) => (isBlankParam(value) ? acc : { ...acc, [key]: value }),
     {}
   );
 
-  const response = await axios.get(`${BaseUrl}/match/find`, {
-    headers: {
-      token,
-    },
+  const response = await apiClient.get("/match/find", {
     params: {
       useQueryFilter: true,
       pageNo,
       pageSize,
-      ...filteredOptionalParams,
+      ...optionalParams,
     },
   });
 
-  return response?.data?.response?.record || [];
+  return unwrapList(response);
 };
-

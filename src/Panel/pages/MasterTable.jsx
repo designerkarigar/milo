@@ -3,10 +3,10 @@ import ReactDataGrid from "@inovua/reactdatagrid-community";
 import "@inovua/reactdatagrid-community/index.css";
 import { CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
-import { getVets } from "../../utils/Functions/Vets/getVets";
+import { getAllVets } from "../../utils/Functions/Vets/getAllVets";
 import { vetColumn, chrecheColumn, usersColumn, ngoColumn, serviceProviderColumn, placesColumn } from "./utils/Column.js";
 import { userFilter, vetFilter, crecheFilter, ngoFilter, serviceProviderFilter, placesFilter } from "./utils/Filters";
-import { getCreches } from "../../utils/Functions/creche/getCreches";
+import { getAllCreches } from "../../utils/Functions/creche/getAllCreches";
 import { useNavigate } from "react-router-dom";
 import { getAllUsers } from "../../utils/Functions/Users/getAllUsers";
 import { getNGOs } from "../../utils/Functions/ngo/getNGOs";
@@ -25,7 +25,7 @@ const MasterTable = (props) => {
         switch (props.type) {
           case "vets":
             setLoading(true);
-            const vets = await getVets();
+            const vets = await getAllVets();
             setData(vets);
             setColumn(vetColumn);
             setFilter(vetFilter);
@@ -33,7 +33,7 @@ const MasterTable = (props) => {
             break;
           case "creche":
             setLoading(true);
-            const creche = await getCreches();
+            const creche = await getAllCreches();
             setData(creche);
             setColumn(chrecheColumn);
             setFilter(crecheFilter);
@@ -73,7 +73,7 @@ const MasterTable = (props) => {
             break;
           default:
             setLoading(true);
-            const defaultvets = await getVets();
+            const defaultvets = await getAllVets();
             setData(defaultvets);
             setColumn(vetColumn);
             setLoading(false);

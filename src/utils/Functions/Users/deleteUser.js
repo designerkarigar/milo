@@ -1,21 +1,13 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
+import { apiClient, apiErrorMessage, assertOk } from "../Api/apiClient";
 
+/** Admin: delete a Cognito user (query `?username=`). */
 export const deleteUser = async (cognitoUserName) => {
-  const idToken = localStorage.getItem("idToken");
-  const config = {
-    headers: {
-      token: idToken,
-    },
-  };
   try {
-    const userInfo = await axios.delete(
-      BaseUrl +
-        `/cognitoAdminOperations/deleteUser?username=${cognitoUserName}`,
-      config
-    );
-    return;
+    const response = await apiClient.delete("/cognitoAdminOperations/deleteUser", {
+      params: { username: cognitoUserName },
+    });
+    assertOk(response, "Could not delete user.");
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Could not delete user."));
   }
 };

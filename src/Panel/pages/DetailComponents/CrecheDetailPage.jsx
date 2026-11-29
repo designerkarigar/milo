@@ -46,7 +46,7 @@ const CrecheDetailPage = ({ data: initialData }) => {
   }, [initialData]);
 
   const seeBooking = () => {
-    navigate(`/dashboard/BookingTable?type=creche&uid=${initialData.uid}`);
+    navigate(`/dashboard/BookingTable?type=creches&uid=${initialData.uid}`);
   };
 
   const updateVerification = async (status) => {
@@ -97,10 +97,8 @@ const CrecheDetailPage = ({ data: initialData }) => {
       setLoading(true);
       const payload = {
         ...formData,
-        photos: photos.map((photo) => ({
-          ...photo,
-          verified: photo.verified !== undefined ? photo.verified : true,
-        })),
+        // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
+        photos,
       };
 
       await updateCreche(initialData.uid, payload);

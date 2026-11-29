@@ -11,11 +11,10 @@ import {
   StyledMightBePetCTA,
   StyledOwnerContextStrip,
 } from "./lostFoundDetailsStyled";
-import { fetchLostAndFound, markLostReportReunited } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchLostAndFoundById, markLostReportReunited } from "../../utils/Functions/LostFound/lostAndFoundApi";
 import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightingsApi";
 import { uploadPetImageToFirebase } from "../../utils/Functions/Pets/uploadPetImageToFirebase";
 import {
-  findLostFoundRecordByRouteParam,
   formatLostFoundLastSeenLine,
   formatTimeSince,
   getLostFoundReunionApiUid,
@@ -50,10 +49,8 @@ export const LostFoundDetailsPage = () => {
   const [matchRequestSent, setMatchRequestSent] = useState(false);
 
   const reloadItemFromList = useCallback(async () => {
-    const list = await fetchLostAndFound({});
-    const rows = list.map(normalizeLostFoundRecord);
-    const found = findLostFoundRecordByRouteParam(rows, uid) || null;
-    setItem(found);
+    const found = await fetchLostAndFoundById(uid);
+    setItem(found ? normalizeLostFoundRecord(found) : null);
   }, [uid]);
 
   useEffect(() => {
