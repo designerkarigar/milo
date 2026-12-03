@@ -20,7 +20,7 @@ export const DayCare = () => {
     "serviceType": "Pet Daycare Services",
     "provider": {
       "@type": "Organization",
-      "name": "Milo"
+      "name": "Milo Social"
     },
     "description": "Find premium pet daycare creches for your dogs and cats. Safe, comfortable pet boarding with personalized care and dedicated staff.",
     "areaServed": "India"

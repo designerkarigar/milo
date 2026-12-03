@@ -39,7 +39,7 @@ export const SEO = ({
     // Basic meta tags
     updateMetaTag("description", description);
     updateMetaTag("keywords", keywords);
-    updateMetaTag("author", "Milo Pvt. Limited");
+    updateMetaTag("author", "Milo Social Private Limited");
 
     // Open Graph tags
     updateMetaTag("og:title", title, true);

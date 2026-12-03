@@ -48,8 +48,12 @@ export const PAGE_META = [
   { path: "/lost-found", title: "Lost & Found", description: "Lost and found pets near you — report, search and share sightings." },
   { path: "/booking-checkout", title: "Book Day Care" },
   { path: "/vet-booking-checkout", title: "Book a Vet" },
+  // Legal pages: canonical URLs are /privacy-policy and /terms-and-conditions (cd7451a); the old paths stay routed.
+  { path: "/privacy-policy", title: "Privacy Policy" },
   { path: "/privacy_policy", title: "Privacy Policy" },
-  { path: "/terms", title: "Terms & Conditions", description: "The terms for using Milo: accounts, listings, bookings, Lost & Found, adoption, community content and your rights." },
+  { path: "/terms-and-conditions", title: "Terms & Conditions" },
+  { path: "/terms", title: "Terms & Conditions" },
+  { path: "/delete-account", title: "Delete Your Account" },
   { path: "/no_internet", title: "You're offline" },
   { path: "/login", title: "Admin Login" },
   // Admin panel (also used as the page's visually-hidden <h1>)

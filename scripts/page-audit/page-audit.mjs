@@ -62,7 +62,7 @@ const PUBLIC = [
   "/", "/home", "/blogs", `/blogview?id=${enc(ids.blog)}`, "/events", "/vets", "/daycare", "/places", "/pet-services", "/ngos", "/activists",
   "/adopt", "/marketplace", "/lost-found", `/lost-found/${enc(ids.report)}`, `/lost-found/${enc(ids.report)}/sighting`,
   `/lost-found/${enc(ids.report)}/sightings/${enc(ids.sighting)}`, "/lost-found/report", "/lost-found/match-requests", "/lost-found/match-room/x",
-  "/privacy_policy", "/terms", "/no_internet", "/login",
+  "/privacy_policy", "/terms", "/privacy-policy", "/terms-and-conditions", "/delete-account", "/no_internet", "/login",
   // signed-in pages (expected: redirect when signed out)
   "/match-making", "/match-making/requests", "/notifications", "/notifications/open", "/profile", "/favourites", "/search?q=dog",
   "/adoption-requests", "/list-your-business", "/my-listings", "/provider-bookings", `/my-listings/catalog/${enc(ids.market)}`, "/community",

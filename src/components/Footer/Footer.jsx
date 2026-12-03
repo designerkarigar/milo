@@ -300,7 +300,8 @@ export const Footer = () => {
                 <span className="footer-icon">
                   <FontAwesomeIcon icon={faLocationDot} />
                 </span>
-                India
+                Flat No. 87, Pocket B Lig Village, Hastsal, Hastal Village, New
+                Delhi - 110059, India
               </li>
               <a href="tel:+919927223949">
                 <span className="footer-icon">
@@ -308,11 +309,11 @@ export const Footer = () => {
                 </span>
                 9927223949
               </a>
-              <a href="mailto:help@milo.social">
+              <a href="mailto:admin@milo.social">
                 <span className="footer-icon">
                   <FontAwesomeIcon icon={faEnvelope} />
                 </span>
-                help@milo.social
+                admin@milo.social
               </a>
             </ul>
 
@@ -325,8 +326,9 @@ export const Footer = () => {
                 <Link to="/events">Events</Link>
                 <Link to="/blogs">Pet Care Blog</Link>
                 <Link to="/marketplace">Marketplace</Link>
-                <Link to="/privacy_policy">Privacy Policy</Link>
-                <Link to="/terms">Terms & Conditions</Link>
+                <Link to="/privacy-policy">Privacy Policy</Link>
+                <Link to="/terms-and-conditions">Terms & Conditions</Link>
+                <Link to="/delete-account">Delete Account</Link>
               </ul>
 
               <ul className="app-link">
@@ -350,7 +352,10 @@ export const Footer = () => {
                 <YoutubeIcon fontSize="inherit" />
               </a>
             </ul>
-            <p> &copy; 2026 by Milo Pvt. Limited. All rights reserved</p>
+            <p>
+              {" "}
+              &copy; 2026 by Milo Social Private Limited. All rights reserved
+            </p>
           </div>
         </div>
       </div>

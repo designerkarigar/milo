@@ -13,7 +13,15 @@ export const startPetDetectionForDraft = (draftId, firebaseUrl) => {
     if (!snapshot || snapshot.firebaseUrl !== firebaseUrl) return;
 
     try {
+      console.log("[startPetDetectionForDraft] calling detectPetFromImage", {
+        draftId,
+        firebaseUrl,
+      });
       const aiResult = await detectPetFromImage(firebaseUrl);
+      console.log("[startPetDetectionForDraft] AI result received", {
+        draftId,
+        aiResult,
+      });
       const latest = getPetDraft(draftId);
       if (!latest || latest.firebaseUrl !== firebaseUrl) return;
       updatePetDraft(draftId, {
@@ -22,6 +30,11 @@ export const startPetDetectionForDraft = (draftId, firebaseUrl) => {
         aiError: "",
       });
     } catch (error) {
+      console.error("[startPetDetectionForDraft] AI detection failed", {
+        draftId,
+        firebaseUrl,
+        error: String(error?.message || error),
+      });
       const latest = getPetDraft(draftId);
       if (!latest || latest.firebaseUrl !== firebaseUrl) return;
       updatePetDraft(draftId, {

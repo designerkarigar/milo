@@ -20,7 +20,7 @@ const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@type": "Service",
   serviceType: "Pet Breeding and Matching Services",
-  provider: { "@type": "Organization", name: "Milo" },
+  provider: { "@type": "Organization", name: "Milo Social" },
   description:
     "Find the perfect breeding partner for your pet. Responsible pet breeding and matching services for dogs and cats. Connect with reputable breeders who prioritize animal welfare.",
   areaServed: "India",
