@@ -26,8 +26,9 @@ Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (r
 | 1.7 | Blog reader | `/blogview?id=` | Public | `GET /blogs/{id}` (if logged in) → fallback `GET /web/blogs/{id}`; HTML from S3 | ✅ | Inline base64 content or S3 HTML; embedded S3 images re-signed. |
 | 1.8 | Events list | `/events` | Public | `GET /web/events?pageNo&pageSize=5` | ✅ | Card list + details modal (place, time, price, contact). |
 | 1.9 | Marketplace | `/marketplace` | Login | `GET /market?uid`, `/userOperations/searchMarketCatalog`, `searchMarketByItems` | ✅ | Shops + catalog modal + reviews; product search; shops that carry X. Owners manage catalog at `/my-listings/catalog/:marketId`. |
-| 1.10 | Privacy policy | `/privacy_policy` | Public | — | ⚠️ | Generated boilerplate; references an old EC2 hostname. |
-| 1.11 | Terms & conditions | `/terms` | Public | — | 🚧 | Empty page (navbar + footer only). |
+| 1.10 | Privacy policy | `/privacy-policy` (old `/privacy_policy` still routed) | Public | — | ✅ | Version 2.0, Milo Social Private Limited (cd7451a, 2026-11-30). |
+| 1.11 | Terms & conditions | `/terms-and-conditions` (old `/terms` still routed) | Public | — | ✅ | Version 1.1, 22 sections (cd7451a); replaced the draft from TEST_PLAN #28. |
+| 1.12 | Delete account | `/delete-account` | Public | — | ✅ | Email-based request page for Facebook Login / store reviewers; signed-in users also get a link to instant in-app deletion on `/profile`. |
 | 1.12 | SEO | all public pages | Public | — | ✅ | `SEO` component sets title/meta/OG/Twitter/canonical/JSON-LD; `robots.txt` + Google site verification. |
 | 1.13 | No-internet page | `/no_internet` | Public | polls `dns.google.com` | ✅ | Auto-returns to `/home` when online. |
 | 1.14 | 404 page | `*` | Public | — | ✅ | Illustration only. |

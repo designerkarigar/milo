@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-label="No photo yet">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FDF1F4"/>
+      <stop offset="1" stop-color="#FBF5E3"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#bg)"/>
+  <!-- Paw + caption sit in the band y≈85–250: centred horizontally for object-fit: cover crops, below the status
+       badges cards draw over the top of the photo and above the sightings bubble / fade at the bottom. -->
+  <g fill="#F06A8A" opacity="0.85" transform="translate(240 85) scale(0.8) translate(-240 -88)">
+    <path d="M240 158c-30 0-62 34-62 62 0 22 18 30 34 26 12-3 18-8 28-8s16 5 28 8c16 4 34-4 34-26 0-28-32-62-62-62z"/>
+    <ellipse cx="190" cy="140" rx="17" ry="23" transform="rotate(-18 190 140)"/>
+    <ellipse cx="222" cy="112" rx="17" ry="24" transform="rotate(-6 222 112)"/>
+    <ellipse cx="258" cy="112" rx="17" ry="24" transform="rotate(6 258 112)"/>
+    <ellipse cx="290" cy="140" rx="17" ry="23" transform="rotate(18 290 140)"/>
+  </g>
+  <text x="240" y="248" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#9A5A6B">No photo yet</text>
+</svg>

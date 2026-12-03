@@ -32,7 +32,7 @@ import {
 } from "../../utils/Functions/LostFound/lostFoundMatchRequestApi";
 import { normalizeMatchRequestRow } from "../../utils/Functions/LostFound/lostFoundMatchRequestUtils";
 import { formatLostFoundLastSeenLine, formatTimeSince } from "../../utils/Functions/LostFound/lostFoundUtils";
-import defaultPhoto from "../../images/svgfiles/avatar-1.svg";
+import defaultPhoto from "../../images/svgfiles/lost-found-pet-placeholder.svg";
 
 function truncate(s, max = 160) {
   const t = String(s || "").trim();

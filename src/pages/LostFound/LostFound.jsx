@@ -20,7 +20,7 @@ import {
   normalizeLostFoundRecords,
   pickReunionStory,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
-import defaultPhoto from "../../images/svgfiles/avatar-1.svg";
+import defaultPhoto from "../../images/svgfiles/lost-found-pet-placeholder.svg";
 import { LostFoundReportCard } from "./LostFoundReportCard";
 import { LostFoundContactReporterModal } from "./LostFoundContactReporterModal";
 import { LostFoundPetPhoto } from "./LostFoundPetPhoto";
@@ -137,8 +137,8 @@ export const LostFoundPage = () => {
   const [contactModalReport, setContactModalReport] = useState(null);
 
   const loadReports = useCallback(
-    async (nextFilters, nextPageNo, nextSearchText) => {
-      const { params, error } = buildLostFoundQueryParams(nextFilters, nextPageNo, userCoords);
+    async (nextFilters, nextPageNo, nextSearchText, coords) => {
+      const { params, error } = buildLostFoundQueryParams(nextFilters, nextPageNo, coords);
       if (error) {
         toast.warning(error);
         setItems([]);
@@ -167,12 +167,18 @@ export const LostFoundPage = () => {
         setLoading(false);
       }
     },
-    [userCoords, signedIn]
+    [signedIn]
   );
 
+  // The location only changes the server query for a radius search; otherwise it just feeds the distance labels on
+  // the cards. So the location arriving after the first render reloads the list only when a radius is applied —
+  // no second fetch / loader flash on every visit.
+  const hasRadius = Boolean(String(appliedFilters.radius || "").trim());
+  const queryCoords = hasRadius ? userCoords : null;
+
   useEffect(() => {
-    loadReports(appliedFilters, pageNo, appliedSearchText);
-  }, [appliedFilters, appliedSearchText, loadReports, pageNo, queryVersion]);
+    loadReports(appliedFilters, pageNo, appliedSearchText, queryCoords);
+  }, [appliedFilters, appliedSearchText, loadReports, pageNo, queryVersion, queryCoords]);
 
   const { gridItems, reunitedSorted } = useMemo(() => {
     const requestedStatus = String(appliedFilters.status || "ALL").toUpperCase();

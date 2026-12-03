@@ -4,6 +4,7 @@ import { DeleteAccountStyled } from "./styledComponent";
 import NewNavbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { SEO } from "../../components/SEO";
+import { useAuth } from "../../contexts/AuthContext";
 
 const DELETION_EMAIL = "admin@milo.social";
 const DELETION_SUBJECT = "Milo Social Account Deletion Request";
@@ -26,6 +27,7 @@ const mailtoHref = `mailto:${DELETION_EMAIL}?subject=${encodeURIComponent(
 )}&body=${encodeURIComponent(DELETION_BODY)}`;
 
 export const DeleteAccount = () => {
+  const { currentUser } = useAuth();
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -77,6 +79,23 @@ export const DeleteAccount = () => {
               associated personal data, you can submit a request to our team.
             </p>
           </div>
+
+          {currentUser ? (
+            // Signed-in users can delete instantly on /profile (DeleteAccountSection); the email route below stays
+            // for everyone else (Facebook Login / store reviewers, people who can't sign in).
+            <div className="info-card">
+              <h2>You're signed in — delete it now</h2>
+              <p>
+                You can permanently delete your account and data yourself, right away: open your profile and use
+                “Delete my account” at the bottom of the page.
+              </p>
+              <div className="button-row">
+                <Link className="primary-btn" to="/profile">
+                  Go to my profile
+                </Link>
+              </div>
+            </div>
+          ) : null}
 
           <div className="action-card">
             <h2>How to request account deletion</h2>

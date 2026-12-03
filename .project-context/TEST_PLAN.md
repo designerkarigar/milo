@@ -61,7 +61,7 @@ use dedicated test matches for note tests.
 
 | Layer | Tool | Coverage today | When |
 |---|---|---|---|
-| Unit (web) | Jest via `react-scripts test` | 25 suites / 303 tests (API helpers, hooks, admin table filtering, S3 URL rewriting, …) | Every change |
+| Unit (web) | Jest via `react-scripts test` | 35 suites / 418 tests, 22.9% statements (2026-12-03; baseline 15.3%). API-helper tests mock only the HTTP methods: `jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule())` + `okResponse` / `errorResponse` / `httpError` — the real response parsing (`Api/apiResponse.js`) runs. Coverage excludes `src/testSupport/**` (package.json `jest`) | Every change |
 | Backend | `node --test` in milo-api | 244+ tests | Every backend change |
 | **Workflow (API, multi-persona)** | **`scripts/workflow-tests/run.mjs`** (§3.1) | **139 checks** across 13 flows — journeys J1, J2, J4–J7 and the rows listed in §3.1 | **After each milo-api deploy / gateway import** |
 | Data checks | `scripts/data-checks/broken-images.mjs` | Every stored image reference (12 collections) resolved like the web and probed | After data imports / before a release |
@@ -305,7 +305,7 @@ screen-reader announcement of dialogs / toasts, print layout, zoom to 200 %.
 ### 8.2 Page inventory
 | Group | Pages | How audited |
 |---|---|---|
-| Public (signed out) | `/`, `/home`, `/blogs`, `/blogview`, `/events`, `/vets`, `/daycare`, `/ngos`, `/activists`, `/pet/:id` (sign-in prompt), `/privacy_policy`, `/terms`, `/login`, unknown URL | All 20 checks |
+| Public (signed out) | `/`, `/home`, `/blogs`, `/blogview`, `/events`, `/vets`, `/daycare`, `/ngos`, `/activists`, `/pet/:id` (sign-in prompt), `/privacy-policy`, `/terms-and-conditions`, `/delete-account` (+ old `/privacy_policy`, `/terms`), `/login`, unknown URL | All 20 checks |
 | Public browse, actions need login | `/lost-found`, `/lost-found/:id` (since 2026-12-03) | Signed out: all checks (list/details load from `/web/lostAndFound`, no contact details); signed in: `/lost-found` in the member group |
 | Login-only by design | `/adopt`, `/lost-found/:id/sighting`, `/lost-found/:id/sightings/:sid`, `/lost-found/report`, `/lost-found/match-requests`, `/lost-found/match-room/:id` (`FEATURES.md`: Login) | Signed out: redirect check; signed in: `/adopt`, `/lost-found`, `/lost-found/report`, `/lost-found/match-requests` in the member group (see F-1) |
 | Signed-in only | `/places`, `/pet-services`, `/marketplace`, `/match-making`, `/match-making/requests`, `/notifications`, `/notifications/open`, `/profile`, `/favourites`, `/search`, `/adoption-requests`, `/list-your-business`, `/my-listings`, `/my-listings/catalog/:id`, `/provider-bookings`, `/community` (+ reels, my posts), `/my-pets`, `/my-bookings`, `/add-pet/*`, `/booking-checkout`, `/vet-booking-checkout` | Signed out: WEB-19 (must redirect). Signed in (**member** group, 27 pages incl. `/home`, `/adopt`, `/lost-found`, `/vets`, `/daycare`, `/activists` in their signed-in state): all checks, logged in through the real login popup as the QA account. Checkouts need a listing passed in navigation state, so they're audited as their redirect only. |
@@ -422,9 +422,9 @@ Off-canvas admin sidebar items (closed menu, off-screen by design) and the revie
 | F-4 | P3 | ~~Blog images without alt~~ **Fixed at display time (#18).** The editor still saves posts without alt text; an alt-text prompt on image insert would fix it at the source. | CMS enhancement | Web |
 | F-5 | — | ~~Admin polish~~ **Fixed (#19–#25).** | — | — |
 | F-6 | — | ~~Third-party deprecation warnings~~ **Fixed (#25, #26)** — both libraries replaced. | — | — |
-| F-7 | P2 | **`/terms` drafted (#28)** — must be reviewed by legal before launch (company name, governing law, grievance officer, contact address). | Legal review | Product / legal |
-| W-1 | P0 | **Sightings and "mark reunited" fail for every user on dev** — the gateway routes `/reports/{reportId}/sightings` and `PATCH /lostAndFound/{uid}/reunited` had no authorizer, so the backend saw a guest. Found by the runner (L-03, L-06). | Import the dev gateway file (change ids `2026-12-03-*-auth`) and deploy `v1` | Backend / infra |
-| W-2 | P2 | **`GET /admin/metrics` as a non-admin → HTTP 500** (the refusal read `queryStringParameters.uid` of null). Fixed in milo-api `admin-service.js` (+ regression test). | Deploy milo-api | Backend |
+| F-7 | — | ~~`/terms` drafted (#28)~~ **Replaced** by the reviewed Terms v1.1 and Privacy Policy v2.0 (cd7451a, merged 2026-12-03). Open with product: the Delete Account page says deletion is "handled manually" although signed-in users can delete instantly on `/profile`; the grievance officer is not yet named. | Wording decision | Product / legal |
+| W-1 | — | ~~Sightings and "mark reunited" fail for every user on dev~~ **Fixed** — gateway import 2026-12-03; runner L-03 / L-06 pass. | — | — |
+| W-2 | — | ~~`GET /admin/metrics` as a non-admin → HTTP 500~~ **Fixed** — milo-api deployed 2026-12-03; runner X-01 passes. | — | — |
 
 ### 8.7 Workflow runner — first run, 2026-12-03 (dev)
 **132 of 139 checks passed** in 52 s (13 flows, three personas). After fixing two checks in the runner itself (the

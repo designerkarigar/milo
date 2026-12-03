@@ -35,7 +35,7 @@ import {
   pickOwnerReportStatusLabel,
   pickReunionStory,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
-import defaultPhoto from "../../images/svgfiles/avatar-1.svg";
+import defaultPhoto from "../../images/svgfiles/lost-found-pet-placeholder.svg";
 import { LostFoundPetPhoto } from "./LostFoundPetPhoto";
 import { LostFoundContactReporterModal } from "./LostFoundContactReporterModal";
 import { ReportUserButton } from "../../components/ReportUser/ReportUserButton";
