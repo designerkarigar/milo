@@ -25,7 +25,7 @@ Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (r
 | 1.6 | Blog list | `/blogs` | Public | `GET /web/blogs?pageSize=999999` + S3/CloudFront HTML | ⚠️ | Thumbnails derived by downloading every blog's HTML (slow at scale). No pagination. |
 | 1.7 | Blog reader | `/blogview?id=` | Public | `GET /blogs/{id}` (if logged in) → fallback `GET /web/blogs/{id}`; HTML from S3 | ✅ | Inline base64 content or S3 HTML; embedded S3 images re-signed. |
 | 1.8 | Events list | `/events` | Public | `GET /web/events?pageNo&pageSize=5` | ✅ | Card list + details modal (place, time, price, contact). |
-| 1.9 | Marketplace | `/marketplace` | Public | — | 🚧 | Static marketing page, "Opening Soon". No commerce. |
+| 1.9 | Marketplace | `/marketplace` | Login | `GET /market?uid`, `/userOperations/searchMarketCatalog`, `searchMarketByItems` | ✅ | Shops + catalog modal + reviews; product search; shops that carry X. Owners manage catalog at `/my-listings/catalog/:marketId`. |
 | 1.10 | Privacy policy | `/privacy_policy` | Public | — | ⚠️ | Generated boilerplate; references an old EC2 hostname. |
 | 1.11 | Terms & conditions | `/terms` | Public | — | 🚧 | Empty page (navbar + footer only). |
 | 1.12 | SEO | all public pages | Public | — | ✅ | `SEO` component sets title/meta/OG/Twitter/canonical/JSON-LD; `robots.txt` + Google site verification. |
@@ -39,7 +39,8 @@ Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (r
 | 2.1 | Login / Sign-up modal | Navbar, any gated action | Public | Firebase Auth; `GET /loggedInUser`; `POST /user` (Guest → registered) | ✅ | Google, Facebook, phone OTP (+1/+91/+44/+61/+86), email+password, forgot password. reCAPTCHA Enterprise token fetched (not enforced). |
 | 2.2 | Profile view | Navbar → My Profile | Login | `GET /loggedInUser` | ✅ | Read-only modal: photo, name, about, email, mobile, location, verified. No profile editing. |
 | 2.3 | Logout | Navbar | Login | Firebase + Cognito sign-out | ✅ | Clears local session keys. |
-| 2.4 | Browser push notifications | auto after login | Login | `PUT /userOperations/updateDeviceDetails`; FCM | ✅ | Requires `REACT_APP_FIREBASE_VAPID_KEY`; background notifications via service worker. Foreground messages ignored. |
+| 2.4 | Browser push notifications | auto after login | Login | `PUT /userOperations/updateDeviceDetails`; FCM; `POST /notifications/unregisterDevice` on logout | ✅ | Requires `REACT_APP_FIREBASE_VAPID_KEY`. Background: shown by the SW (no duplicates), click → `/notifications/open` → deep link. Foreground: clickable toast + badge refresh. |
+| 2.5 | Notification centre | navbar bell, `/notifications` | Login | `POST /notifications/inbox\|unreadCount\|markRead\|markAllRead\|delete` | ✅ | Unread badge (refresh on sign-in, tab focus, 2-min poll, live push); inbox with category tabs, unread-only, load more, mark read on open, mark all read, delete. |
 | 2.5 | Floating quick actions (+) | all non-admin pages | Login (prompts) | — | ⚠️ | "Add your pet", "Lost n found" work; "Post about your pet" is a placeholder alert. |
 
 ## 3. Pets
@@ -50,7 +51,8 @@ Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (r
 | 3.2 | Add pet — photo + name | `/add-pet/capture` | Login | Firebase Storage upload; `POST /pets` | ⚠️ | Camera/gallery; 10-pet limit enforced client-side. **Pet location hard-coded to a fixed Noida address.** |
 | 3.3 | Add pet — AI profile | `/add-pet/profile?draft=` | Login | `PUT /aiOperations/petDetection`; `PUT /pets/{uid}` | ⚠️ | AI detects type/breed/origin/mass/lifespan/description in background; user edits & saves. Draft lives in memory (lost on refresh). Same hard-coded location. |
 | 3.4 | Pet profile view/edit | `/pet/:petId` | Login | `GET /pets/{id}`, `PUT /pets/{id}` | ✅ | Inline edit of name/details/about/adoption flag. Read-only mode when opened from match-making. |
-| 3.5 | Match-making | `/match-making` | Login | `GET /match/find?pageNo&pageSize` | ⚠️ | Auto-sliding carousel, infinite load, opens pet profile. Like/dislike buttons only advance the slide (no backend action). No filter UI (API supports petType/gender/breed/age/weight). |
+| 3.5 | Match-making | `/match-making` | Login | `GET /match/find?uid&pageNo&pageSize`, `POST /match/sendRequest`, `PUT /match/noMatch` | ✅ | "Matching as" pet selector, infinite load, opens pet profile; ♥ sends a request, ✕ marks not interested. No filter UI yet. |
+| 3.5a | Match requests | `/match-making/requests` | Login | `GET /match/received`, `/match/sent`, `PUT /match/acceptRequest\|rejectRequest\|cancelRequest\|block` | ✅ | Tabs Received / Sent / Matches; accept/decline, withdraw, block. |
 
 ## 4. Bookings (user side)
 
@@ -78,7 +80,7 @@ Columns: **Route** · **Access** (Public / Login / Admin) · **Backend APIs** (r
 
 ## 6. Admin panel (`/login`, `/dashboard/*`)
 
-Access: Cognito login; menu items shown when `role === "admin"` (client-side check; backend enforces).
+Access: Cognito login. Since 2026-12-02 the `/dashboard` shell checks the role from `GET /loggedInUser` (token `custom:role`): admins get the full menu, agents only "Pet services" (work queue + appointments desk), everyone else a notice. Backend still enforces every action.
 
 | # | Feature | Route | Backend APIs | Status | Notes |
 |---|---------|-------|--------------|--------|-------|
@@ -102,6 +104,11 @@ Access: Cognito login; menu items shown when `role === "admin"` (client-side che
 | 6.18 | Blog CMS | `/dashboard/portal_blogs`, `/dashboard/BlogView?id=` | `GET/POST/PUT/DELETE /blogs`; S3 upload (Amplify Storage) | ✅ | Quill editor; pasted images auto-uploaded to S3; HTML stored base64 in record + S3. |
 | 6.19 | Events CMS | `/dashboard/portal_events`, `/dashboard/EventsView?id=` | `GET /web/events`, `GET/POST/PUT/DELETE /events` | ⚠️ | Create/edit/delete with cover image (base64). Token read at module load (may be missing). |
 | 6.20 | Register | `/register` | — | 🚧 | Non-functional form. |
+| 6.21 | Pet services work queue (agents + admins) | `/dashboard/pet-services/queue` | `/petServices/getAgentQueueStats`, `listPetRegistrations`, `listInsuranceApplications`, `claimWorkItem`, `releaseWorkItem`, `assignWorkItem` | ✅ | Counters, two tabs, Unassigned/Mine/All + status, claim/release, admin assign (2026-12-02). |
+| 6.22 | Registration certificate review | `/dashboard/pet-services/registration?uid=` | `getPetRegistration`, `reviewPetRegistration`, `getDocumentUrl` | ✅ | Verify / reject with reason / revoke (admin); per-document decisions; documents open only after claiming. |
+| 6.23 | Insurance application processing | `/dashboard/pet-services/application?uid=` | `getInsuranceApplication`, `updateInsuranceApplicationStatus`, `shareInsuranceQuote`, `recordInsurancePayment`, `createPolicyUploadUrl`, `issueInsurancePolicy`, `getInsurancePolicy` | ✅ | Review → request documents / quotes → offline payment → sent to insurer → issue policy (signed uploads). |
+| 6.24 | Appointments desk | `/dashboard/pet-services/appointments` | `listAppointments`, `updateAppointmentStatus`, `rescheduleAppointment`, `getAppointmentAvailability`, `searchAppointmentCenters` | ✅ | Day view per center; confirm/reject/cancel; completed/no-show after the slot; reschedule. |
+| 6.25 | Pet services setup (admins) | `/dashboard/pet-services/settings` | `getPetServicesHealth`, `save/listDocumentType(s)`, `get/saveAppSetting`, `save/listAppointmentType(s)`, `searchAppointmentCenters`, `saveAppointmentCenter` | ✅ | Readiness card, document catalog, requirements per process (version check), appointment types, centers. |
 
 ## 7. Platform / cross-cutting
 
@@ -122,4 +129,4 @@ Access: Cognito login; menu items shown when `role === "admin"` (client-side che
 - **Production-ready:** vet/daycare discovery, blogs, events, auth, my pets, pet profile, bookings (creche), my bookings, most of Lost & Found, places admin, blog CMS, booking management.
 - **Usable with known defects:** add-pet (fixed location), vet booking (free vets), L&F detail pages (first-page lookup), admin vets/creches tables, provider edits (photo auto-approve), events CMS.
 - **Broken:** admin Disable / Enable / Global sign-out of users.
-- **Not built yet:** marketplace commerce, terms content, admin dashboard metrics, match chat, social posts, payments, profile editing, register page.
+- **Not built yet:** online checkout/payments, terms content, admin dashboard metrics, chat, video reels, register page. (Marketplace browsing + catalog, community photo posts and profile editing are built — see PROJECT_CONTEXT phase notes.)

@@ -13,6 +13,8 @@ export function normalizeMatchRequestStatus(raw) {
   const u = String(raw || "").trim().toUpperCase();
   if (u === "ACCEPTED" || u === "APPROVED") return "ACCEPTED";
   if (u === "REJECTED" || u === "DECLINED") return "REJECTED";
+  // Backend FOUND_PET_CLAIM_STATUS has CANCELLED; it must not read as an actionable PENDING claim.
+  if (u === "CANCELLED" || u === "CANCELED" || u === "WITHDRAWN") return "CANCELLED";
   return "PENDING";
 }
 

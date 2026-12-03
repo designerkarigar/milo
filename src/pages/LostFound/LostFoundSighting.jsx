@@ -4,7 +4,7 @@ import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
-import { useAuth } from "../../contexts/AuthContext";
+import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
 import { StyledLostFoundSighting } from "./lostFoundSightingStyled";
@@ -51,7 +51,7 @@ function useUserGeo() {
 export const LostFoundSightingPage = () => {
   const { reportId } = useParams();
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
+  const currentUser = useRequireLogin();
   const userCoords = useUserGeo();
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);

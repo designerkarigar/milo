@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledVetDetailModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
+import EntityReviews from "../EntityReviews";
 
 const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -214,6 +215,12 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
                 </div>
               </div>
             )}
+
+            {vet.uid ? (
+              <div className="detail-section">
+                <EntityReviews serviceType="vets" serviceUID={vet.uid} onLoginRequired={onLoginRequired} />
+              </div>
+            ) : null}
 
             {/* Book Now Button */}
             <div className="detail-section">

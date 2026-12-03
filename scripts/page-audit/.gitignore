@@ -1,0 +1,4 @@
+# Audit runs: results, summaries and the ids file are regenerated each time.
+output/
+# Never commit tokens.
+*token*.txt

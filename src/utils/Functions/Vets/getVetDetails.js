@@ -1,4 +1,4 @@
-import { apiClient, unwrapFirst } from "../Api/apiClient";
+import { apiClient, unwrapFirst, apiErrorMessage } from "../Api/apiClient";
 
 /** Admin: one vet by uid, including unverified listings. */
 export const getVetDetails = async (uid) => {
@@ -6,6 +6,6 @@ export const getVetDetails = async (uid) => {
     const response = await apiClient.get(`/vets/${encodeURIComponent(uid)}`);
     return unwrapFirst(response);
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

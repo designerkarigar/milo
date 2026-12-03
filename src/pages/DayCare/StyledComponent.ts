@@ -42,7 +42,7 @@ export const StyledDayCare = styled.div`
     justify-content: center;
     align-items: center;
 
-    h1 {
+    h2 {
       font-family: Quicksand;
       font-size: 4.5rem;
       color: white;
@@ -282,7 +282,7 @@ export const StyledDayCare = styled.div`
   }
   @media (max-width: 980px) {
     .daycare-banner-content {
-      h1 {
+      h2 {
         padding: 10px 60px;
         font-size: 2.5rem;
       }
@@ -315,7 +315,7 @@ export const StyledDayCare = styled.div`
   }
   @media (max-width: 600px) {
     .daycare-banner-content {
-      h1 {
+      h2 {
         font-size: 2.5rem;
       }
     }

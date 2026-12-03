@@ -1,42 +1,55 @@
 import React from "react";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import ReactDataGrid from "@inovua/reactdatagrid-community";
-import "@inovua/reactdatagrid-community/index.css";
 import { getAllBookings } from "../../utils/Functions/Bookings/getAllBookings";
 import { bookingColumn } from "./utils/Column.js";
 import { bookingFilter } from "./utils/Filters";
 import { CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
+import { AdminDataTable } from "../components/AdminDataTable/AdminDataTable";
+import { initialFilters } from "../components/AdminDataTable/filterRows";
 
-const gridStyle = { minHeight: 450, minWidth: 700 };
+const rowKey = (row) => row.uid || row.id;
 
+/** /dashboard/BookingTable?type&uid — one listing's bookings. */
 const BookingTable = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const type = queryParams.get("type");
   const uid = queryParams.get("uid");
 
+  const [filters, setFilters] = useState(() => initialFilters(bookingFilter));
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
+    let active = true;
     (async () => {
+      setLoading(true);
       try {
-        setLoading(true);
         const res = await getAllBookings(type, uid);
-        setData(res);
-        setLoading(false);
+        if (active) setData(res);
       } catch (err) {
-        alert(err);
+        if (active) {
+          setData([]);
+          alert(err.message);
+        }
+      } finally {
+        if (active) setLoading(false);
       }
     })();
-  }, [type]);
+    return () => {
+      active = false;
+    };
+  }, [type, uid]);
 
-  const onRowClick = useCallback((row, event) => {
-    navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.data.uid}`);
-  }, []);
+  const onRowClick = useCallback(
+    (row) => {
+      navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.uid}`);
+    },
+    [navigate, type]
+  );
 
   if (loading) {
     return (
@@ -50,22 +63,17 @@ const BookingTable = () => {
     );
   } else {
     return (
-      <div
-        className="d-flex flex-column vh-100  container-fluid 
-      overflow-auto
-      "
-        style={{ width: "100%" }}
-      >
-        <ReactDataGrid
-          idProperty="id"
-          style={gridStyle}
-          pagination="local"
-          defaultLimit={10}
+      <div className="d-flex flex-column container-fluid" style={{ width: "100%" }}>
+        <AdminDataTable
+          caption="Bookings for this listing"
           columns={bookingColumn}
-          dataSource={data}
-          defaultFilterValue={bookingFilter}
+          rows={data}
+          rowKey={rowKey}
+          filters={filters}
+          onFiltersChange={setFilters}
           onRowClick={onRowClick}
-        ></ReactDataGrid>
+          emptyText="No bookings for this listing."
+        />
       </div>
     );
   }

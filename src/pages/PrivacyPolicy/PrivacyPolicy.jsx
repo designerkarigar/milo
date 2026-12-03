@@ -16,9 +16,7 @@ export const PrivacyPolicy = () => {
           </h1>
           <p>
             At <strong>Milo</strong>, accessible from{" "}
-            <strong>
-              "http://ec2-3-15-151-226.us-east-2.compute.amazonaws.com/"
-            </strong>
+            <strong>https://milo.social</strong>
             , one of our main priorities is the privacy of our visitors. This
             Privacy Policy document contains types of information that is
             collected and recorded by <strong>Milo</strong> and how we use it.

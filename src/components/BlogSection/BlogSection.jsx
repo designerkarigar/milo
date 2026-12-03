@@ -45,7 +45,7 @@ export const BlogSection = () => {
         <div className="content-con">
           <div className="text-con">
             <h3 className="small-heading">FROM THE</h3>
-            <h1 className="big-heading">PET BLOG</h1>
+            <h2 className="big-heading">PET BLOG</h2>
             <p className="paragraph">
               At Milo, our passion for pets drives everything we do. Our blogs
               are crafted with love, dedicated to honouring all pets for the

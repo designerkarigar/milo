@@ -4,15 +4,13 @@ import { useSelector, useDispatch } from "react-redux";
 import {
   CContainer,
   CHeader,
-  CHeaderBrand,
-  CHeaderDivider,
   CHeaderNav,
   CHeaderToggler,
   CNavLink,
   CNavItem,
 } from "@coreui/react";
 import CIcon from "@coreui/icons-react";
-import { cilBell, cilEnvelopeOpen, cilList, cilMenu } from "@coreui/icons";
+import { cilMenu } from "@coreui/icons";
 import AppHeaderDropdown from "./AppHeaderDropdown";
 
 const AppHeader = () => {
@@ -24,6 +22,8 @@ const AppHeader = () => {
       <CContainer fluid>
         <CHeaderToggler
           className="ps-1"
+          aria-label={sidebarShow ? "Hide menu" : "Show menu"}
+          aria-expanded={sidebarShow}
           onClick={() => dispatch({ type: "set", sidebarShow: !sidebarShow })}
         >
           <CIcon icon={cilMenu} size="lg" />

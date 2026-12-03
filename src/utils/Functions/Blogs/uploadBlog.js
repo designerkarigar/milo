@@ -2,6 +2,7 @@ import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
 import { getDate } from "../Others/getDate";
 import { uploadBlogContentToS3 } from "./uploadBlogContentToS3";
+import { apiErrorMessage } from "../Api/apiClient";
 
 export const uploadBlog = async (data) => {
   const idToken = localStorage.getItem("idToken");
@@ -40,6 +41,6 @@ export const uploadBlog = async (data) => {
     }
     alert("Success Uploading");
   } catch (error) {
-    throw new Error(error);
+    throw new Error(apiErrorMessage(error, "Something went wrong. Please try again."));
   }
 };

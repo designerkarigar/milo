@@ -1,6 +1,8 @@
 import styled from "styled-components";
 
 export const StyledFloatingQuickActions = styled.div`
+  /* The closed menu is invisible but still takes space in this fixed box, so the box itself must let clicks
+     through to the page; only the button and the open menu are clickable. */
   .floating-actions {
     position: fixed;
     right: 24px;
@@ -10,6 +12,7 @@ export const StyledFloatingQuickActions = styled.div`
     flex-direction: column;
     align-items: flex-end;
     gap: 12px;
+    pointer-events: none;
   }
 
   .menu {
@@ -45,6 +48,7 @@ export const StyledFloatingQuickActions = styled.div`
   }
 
   .fab {
+    pointer-events: auto;
     width: 56px;
     height: 56px;
     border-radius: 50%;

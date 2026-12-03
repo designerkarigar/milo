@@ -209,6 +209,47 @@ export const StyledMyBookings = styled.div`
     }
   }
 
+  .booking-verified {
+    display: block;
+    margin-top: 2px;
+    color: #166534;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .booking-actions {
+    margin-top: 15px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .cancel-booking-btn {
+    padding: 8px 16px;
+    border: 1px solid #f44336;
+    border-radius: 8px;
+    background: #fff;
+    color: #f44336;
+    font-family: "Quicksand", sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f44336;
+      color: #fff;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  .booking-cancel-error {
+    margin: 8px 0 0;
+    color: #f44336;
+    font-size: 0.85rem;
+  }
+
   .booking-remark {
     margin-top: 15px;
     padding: 12px;

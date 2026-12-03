@@ -29,16 +29,30 @@ const ManageUser = () => {
 
   const [userData, setUserData] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [visible, setVisible] = useState(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [selectedImage, setSelectedImage] = useState("");
 
   useEffect(() => {
+    let active = true;
     (async () => {
-      const user = await getUserInfo(username);
-      setUserData(user);
-      setLoading(false);
+      setLoading(true);
+      setLoadError("");
+      try {
+        if (!username) throw new Error("No user selected.");
+        const user = await getUserInfo(username);
+        if (!user) throw new Error(`No user found with userName "${username}".`);
+        if (active) setUserData(user);
+      } catch (err) {
+        if (active) setLoadError(err?.message || "We couldn't load this user.");
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
+    return () => {
+      active = false;
+    };
   }, [username]);
 
   const updateVerification = async (status) => {
@@ -121,8 +135,21 @@ const ManageUser = () => {
         <FadeLoader color="#00a3da" />
       </CContainer>
     );
+  } else if (loadError) {
+    return (
+      <CContainer fluid className="py-3">
+        <CButton color="secondary" className="mb-3" onClick={() => navigate(-1)}>
+          ← Back
+        </CButton>
+        <p className="text-danger" role="alert">
+          {loadError}
+        </p>
+      </CContainer>
+    );
   } else {
     const fullName = `${userData.firstName || ""} ${userData.lastName || ""}`.trim() || "N/A";
+    // Reads return the profile photo as a photo object ({ url, … }); older records stored a plain URL.
+    const profilePhotoUrl = typeof userData.profilePhoto === "string" ? userData.profilePhoto : userData.profilePhoto?.url || "";
 
     return (
       <>
@@ -179,9 +206,12 @@ const ManageUser = () => {
               </div>
               <CCard>
                 <CCardHeader>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <h4 className="mb-0">{fullName}</h4>
-                    <div className="d-flex gap-2">
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h4 className="mb-0 text-break">{fullName}</h4>
+                    <div className="d-flex flex-wrap gap-2">
+                      <CButton color="info" variant="outline" onClick={() => navigate(`/dashboard/support-view?username=${encodeURIComponent(username)}`)}>
+                        Support view
+                      </CButton>
                       <CButton
                         color={userData.verified ? "success" : "warning"}
                         onClick={() => updateVerification(!userData.verified)}
@@ -206,12 +236,12 @@ const ManageUser = () => {
                 <CCardBody>
                   <CRow>
                     {/* Profile Photo */}
-                    {userData.profilePhoto && (
+                    {profilePhotoUrl && (
                       <CCol xs={12} md={3} className="mb-4">
                         <div className="text-center">
                           <h6>Profile Photo</h6>
                           <img
-                            src={userData.profilePhoto}
+                            src={profilePhotoUrl}
                             alt="Profile"
                             style={{
                               width: "100%",
@@ -221,7 +251,7 @@ const ManageUser = () => {
                               border: "2px solid #dee2e6",
                               cursor: "pointer",
                             }}
-                            onClick={() => openImageModal(userData.profilePhoto)}
+                            onClick={() => openImageModal(profilePhotoUrl)}
                             onError={(e) => {
                               e.target.style.display = "none";
                             }}
@@ -231,7 +261,7 @@ const ManageUser = () => {
                     )}
 
                     {/* Basic Information */}
-                    <CCol xs={12} md={userData.profilePhoto ? 9 : 12}>
+                    <CCol xs={12} md={profilePhotoUrl ? 9 : 12} className="text-break">
                       <h5 className="mb-3">Basic Information</h5>
                       <CRow className="mb-2">
                         <CCol xs={12} sm={6}>
@@ -285,7 +315,7 @@ const ManageUser = () => {
             <CCol xs={12} md={6} className="mb-3">
               <CCard>
                 <CCardHeader>Location Information</CCardHeader>
-                <CCardBody>
+                <CCardBody className="text-break">
                   {userData.location ? (
                     <>
                       <div className="mb-2">
@@ -439,7 +469,7 @@ const ManageUser = () => {
                       {userData.devices.map((device, idx) => (
                         <CCol xs={12} md={6} lg={4} key={idx} className="mb-3">
                           <CCard>
-                            <CCardBody>
+                            <CCardBody className="text-break">
                               <div className="mb-2">
                                 <strong>Type:</strong> {device.type || "N/A"}
                               </div>

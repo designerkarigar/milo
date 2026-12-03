@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { StyledFloatingQuickActions } from "./styledComponent";
 import { useAuth } from "../../contexts/AuthContext";
@@ -31,20 +31,13 @@ const FloatingQuickActions = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!currentUser || !pendingAction) return;
-    runAction(pendingAction);
-    setPendingAction("");
-    setIsLoginModalOpen(false);
-  }, [currentUser, pendingAction]);
-
   const openLoginThenContinue = (action) => {
     setPendingAction(action);
     setIsLoginModalOpen(true);
     setIsOpen(false);
   };
 
-  const handleAddPetAction = async () => {
+  const handleAddPetAction = useCallback(async () => {
     setIsOpen(false);
     try {
       const count = await getCurrentUserPetCount();
@@ -56,24 +49,36 @@ const FloatingQuickActions = () => {
     } catch {
       toast.error("We couldn't check how many pets you have. Please try again.");
     }
-  };
+  }, [navigate]);
 
-  const runAction = (action) => {
-    if (action === "Add your pet") {
-      handleAddPetAction();
-      return;
-    }
+  const runAction = useCallback(
+    (action) => {
+      if (action === "Add your pet") {
+        handleAddPetAction();
+        return;
+      }
 
-    if (action === "Lost n found") {
-      setIsOpen(false);
-      navigate("/lost-found");
-      return;
-    }
+      if (action === "Lost n found") {
+        setIsOpen(false);
+        navigate("/lost-found");
+        return;
+      }
 
-    if (action === "Post about your pet") {
-      alert("Post about your pet will be enabled next.");
-    }
-  };
+      if (action === "Post about your pet") {
+        setIsOpen(false);
+        navigate("/community?new=1");
+      }
+    },
+    [handleAddPetAction, navigate]
+  );
+
+  // After signing in from the login modal, continue with the action that opened it.
+  useEffect(() => {
+    if (!currentUser || !pendingAction) return;
+    runAction(pendingAction);
+    setPendingAction("");
+    setIsLoginModalOpen(false);
+  }, [currentUser, pendingAction, runAction]);
 
   const handleMenuAction = (action) => {
     if (!currentUser) {

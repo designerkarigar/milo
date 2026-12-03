@@ -7,10 +7,11 @@ import { updatePetDraft } from "../../utils/Functions/Pets/addPetDraftStore";
 import { updatePetFromAi } from "../../utils/Functions/Pets/updatePetFromAi";
 import { StyledAddPetProfile } from "./styledComponent";
 import { useAuth } from "../../contexts/AuthContext";
+import { PetLookupDatalists, PET_BREED_LIST_ID, PET_TYPE_LIST_ID } from "../../components/PetLookupDatalists";
 
 const DETAIL_FIELDS = [
-  { key: "petType", label: "Pet Type" },
-  { key: "breed", label: "Breed" },
+  { key: "petType", label: "Pet Type", listId: PET_TYPE_LIST_ID },
+  { key: "breed", label: "Breed", listId: PET_BREED_LIST_ID },
   { key: "breedCategory", label: "Category" },
   { key: "origin", label: "Origin" },
   { key: "avgMass", label: "Average Mass" },
@@ -25,12 +26,13 @@ const DetailRow = ({
   isEditing,
   onStartEdit,
   onChange,
+  listId,
 }) => (
   <div className="detail-row">
     <span>{label}</span>
     <div className="detail-row-right">
       {isEditing ? (
-        <input value={value || ""} onChange={onChange} className="detail-input" />
+        <input value={value || ""} onChange={onChange} className="detail-input" list={listId} aria-label={label} />
       ) : isBlinking ? (
         <strong className="blink">Loading...</strong>
       ) : (
@@ -68,7 +70,8 @@ export const AddPetProfile = () => {
     description: "",
   });
 
-  const aiData = draft?.aiResult || {};
+  // Stable reference: a fresh `{}` each render would re-run the prefill effect below on every render.
+  const aiData = useMemo(() => draft?.aiResult || {}, [draft?.aiResult]);
   const isAiPending = draft?.aiStatus === "pending" || draft?.aiStatus === "processing";
   const canEditDetails = true;
 
@@ -202,10 +205,12 @@ export const AddPetProfile = () => {
                 </div>
 
                 <div className="details-card">
+                  <PetLookupDatalists petType={manualValues.petType} />
                   {DETAIL_FIELDS.map((field) => (
                     <DetailRow
                       key={field.key}
                       label={field.label}
+                      listId={field.listId}
                       value={manualValues[field.key]}
                       isBlinking={isAiPending && !aiTimedOut && !manualValues[field.key]}
                       canEdit={canEditDetails}

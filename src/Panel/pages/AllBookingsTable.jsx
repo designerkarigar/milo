@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ReactDataGrid from "@inovua/reactdatagrid-community";
-import "@inovua/reactdatagrid-community/index.css";
 import { CButton, CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
 import { getAllBookingsPaginated } from "../../utils/Functions/Bookings/getAllBookings";
 import { allBookingColumn } from "./utils/Column.js";
 import { allBookingFilter } from "./utils/Filters";
+import { AdminDataTable } from "../components/AdminDataTable/AdminDataTable";
+import { initialFilters } from "../components/AdminDataTable/filterRows";
 
 const PAGE_SIZE = 50;
-const gridStyle = { minHeight: 450, minWidth: 700 };
 
 const AllBookingsTable = () => {
+  const [filters, setFilters] = useState(() => initialFilters(allBookingFilter));
   const [data, setData] = useState([]);
   const [pageNo, setPageNo] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -37,12 +37,12 @@ const AllBookingsTable = () => {
   }, [pageNo]);
 
   const onRowClick = useCallback((row) => {
-    const type = row.data.serviceType;
+    const type = row.serviceType;
     if (!type) {
       alert("This booking has no service type, so its details cannot be opened.");
       return;
     }
-    navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.data.uid}`);
+    navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.uid}`);
   }, [navigate]);
 
   if (initialLoad) {
@@ -58,11 +58,8 @@ const AllBookingsTable = () => {
   }
 
   return (
-    <div
-      className="d-flex flex-column vh-100 container-fluid overflow-auto"
-      style={{ width: "100%" }}
-    >
-      <div className="d-flex justify-content-between align-items-center py-2">
+    <div className="d-flex flex-column container-fluid" style={{ width: "100%" }}>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <h5 className="mb-0">All Bookings</h5>
         <div className="d-flex align-items-center gap-2">
           <CButton
@@ -84,15 +81,15 @@ const AllBookingsTable = () => {
           </CButton>
         </div>
       </div>
-      <ReactDataGrid
-        idProperty="uid"
-        style={gridStyle}
-        pagination={false}
+      <AdminDataTable
+        caption={`All bookings, page ${pageNo + 1}`}
         columns={allBookingColumn}
-        dataSource={data}
-        defaultFilterValue={allBookingFilter}
+        rows={loading ? [] : data}
+        filters={filters}
+        onFiltersChange={setFilters}
         onRowClick={onRowClick}
         loading={loading}
+        emptyText="No bookings on this page."
       />
     </div>
   );

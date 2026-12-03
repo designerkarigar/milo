@@ -13,7 +13,7 @@ export const userFilter = [
   },
   {
     name: "mobile",
-    type: "number",
+    type: "string",
     operator: "contains",
     value: "",
   },
@@ -66,7 +66,7 @@ export const crecheFilter = [
   },
   {
     name: "mobile",
-    type: "number",
+    type: "string",
     operator: "contains",
   },
   {
@@ -179,6 +179,9 @@ export const bookingFilter = [
     operator: "contains",
   },
 ];
+
+/** placesFilter with the status column pre-set to the moderation queue. */
+export const placesPendingFilter = () => placesFilter.map((f) => (f.name === "status" ? { ...f, operator: "eq", value: "PENDING_REVIEW" } : f));
 
 export const placesFilter = [
   {

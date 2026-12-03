@@ -12,6 +12,24 @@ body {
   text-decoration: none;
   color: inherit;
 }
+/* The reCAPTCHA Enterprise badge (fixed, bottom-right, on every page) covered page controls such as the admin
+   Oversight "Delete" buttons. Google allows hiding it when the reCAPTCHA notice is shown in the flow that uses it
+   — see .recaptcha-notice in the login popup. */
+.grecaptcha-badge {
+  visibility: hidden;
+}
+/* Text for screen readers / search engines only (same rule as Bootstrap's, which the public site doesn't load). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
 .center-button-portal {
   display: flex;
   justify-content: center;

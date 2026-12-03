@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { StyledLostFound } from "./styledComponent";
+import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 
 /**
  * Placeholder when backend returns a chatRoomId after accepting a match request.
@@ -11,6 +12,7 @@ import { StyledLostFound } from "./styledComponent";
 export function LostFoundMatchChatStubPage() {
   const { roomId } = useParams();
   const navigate = useNavigate();
+  useRequireLogin();
   const decoded = roomId ? decodeURIComponent(roomId) : "";
 
   return (

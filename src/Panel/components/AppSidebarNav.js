@@ -36,6 +36,25 @@ export const AppSidebarNav = ({ items }) => {
       </Component>
     );
   };
+  // CNavGroup wraps its toggler in an <a> with no href, which is neither focusable nor announced as a control.
+  // Make the toggler content the keyboard-reachable button: Enter / Space re-dispatch a click that bubbles to
+  // CoreUI's own toggle handler on the <a>.
+  const groupToggler = (name, icon) => (
+    <span
+      role="button"
+      tabIndex={0}
+      className="d-flex align-items-center flex-grow-1"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      }}
+    >
+      {navLink(name, icon)}
+    </span>
+  );
+
   const navGroup = (item, index) => {
     const { component, name, icon, to, ...rest } = item;
     const Component = component;
@@ -43,7 +62,7 @@ export const AppSidebarNav = ({ items }) => {
       <Component
         idx={String(index)}
         key={index}
-        toggler={navLink(name, icon)}
+        toggler={groupToggler(name, icon)}
         visible={location.pathname.startsWith(to)}
         {...rest}
       >

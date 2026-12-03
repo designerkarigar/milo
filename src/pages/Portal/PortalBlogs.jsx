@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getBlogs } from "../../utils/Functions/Blogs/getBlogs";
 import { resolveS3Url } from "../../utils/Functions/Others/resolveS3Url";
-import { getBlogThumbnailUrl } from "../../utils/Functions/Blogs/getBlogThumbnailUrl";
+import { useBlogThumbnails } from "../../utils/hooks/useBlogThumbnails";
 
 import {
   CContainer,
@@ -15,27 +15,20 @@ import {
   CButton,
 } from "@coreui/react";
 
+const DEFAULT_THUMBNAIL = "https://via.placeholder.com/300x200?text=No+Image";
+
 const PortalBlogs = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [blogData, setBlogData] = useState([]);
-  const defaultThumbnail = "https://via.placeholder.com/300x200?text=No+Image";
+  const thumbnails = useBlogThumbnails(blogData, DEFAULT_THUMBNAIL);
 
   useEffect(() => {
     const getData = async () => {
       try {
         setLoading(true);
         const BlogData = await getBlogs();
-        const withThumbnails = await Promise.all(
-          (BlogData || []).map(async (item) => {
-            const thumbnailUrl = await getBlogThumbnailUrl(
-              item,
-              defaultThumbnail
-            );
-            return { ...item, thumbnailUrl };
-          })
-        );
-        setBlogData(withThumbnails);
+        setBlogData(BlogData || []);
       } catch (error) {
         alert(error);
         navigate("/login");
@@ -81,12 +74,13 @@ const PortalBlogs = () => {
                 onClick={() => handleClick(data.uid)}
               >
                 <CCardImage
-                  src={resolveS3Url(data.thumbnailUrl || defaultThumbnail)}
+                  src={resolveS3Url(thumbnails[data.uid] || DEFAULT_THUMBNAIL)}
+                  alt=""
                   orientation="top"
                   className="mb-0"
                   style={{ height: "200px", objectFit: "cover" }}
                   onError={(e) => {
-                    e.target.src = defaultThumbnail;
+                    e.target.src = DEFAULT_THUMBNAIL;
                   }}
                 />
                 <CCardBody>

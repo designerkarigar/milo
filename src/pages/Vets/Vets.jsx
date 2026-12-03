@@ -11,7 +11,7 @@ import { VetStyledComponent } from "./styledComponent";
 import { SEO } from "../../components/SEO";
 import { useLocation } from "../../utils/hooks/useLocation";
 import { SearchBox } from "../../components/SearchBox";
-import { INDIAN_CITIES } from "../../utils/Constants/IndianCities";
+import { useCityList } from "../../utils/hooks/useCityList";
 
 export const VetsPage = () => {
   const structuredData = {
@@ -35,6 +35,7 @@ export const VetsPage = () => {
   const [hasTriedFallback, setHasTriedFallback] = useState(false);
   const [useLocationFilter, setUseLocationFilter] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const cityList = useCityList();
   const [cityFilter, setCityFilter] = useState(null);
   const pageSize = 20;
   
@@ -71,7 +72,7 @@ export const VetsPage = () => {
       const shouldUseLocation = useLocationFilter && location.lat !== null && location.long !== null && !cityFilter;
       
       // Check if search query matches a city name (case-insensitive)
-      const isCitySearch = searchQuery && INDIAN_CITIES.some(
+      const isCitySearch = searchQuery && cityList.some(
         city => city.toLowerCase() === searchQuery.toLowerCase()
       );
       
@@ -131,7 +132,7 @@ export const VetsPage = () => {
     setSearchQuery(query);
     
     // Check if query matches a city
-    const matchedCity = INDIAN_CITIES.find(
+    const matchedCity = cityList.find(
       city => city.toLowerCase() === query.toLowerCase()
     );
     

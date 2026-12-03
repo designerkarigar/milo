@@ -6,6 +6,7 @@ import {
 import { isValid } from "../Others/isValid";
 import { BaseUrl } from "../../Constants/Url";
 import { loggedInUser } from "../Users/loggedInUser";
+import { apiErrorMessage } from "../Api/apiClient";
 
 export const _Login = async (username, password) => {
   try {
@@ -23,6 +24,6 @@ export const _Login = async (username, password) => {
     SetValueInLocalStorage("token", Union);
     isValid();
   } catch (error) {
-    throw new Error(error);
+    throw new Error(apiErrorMessage(error, "Something went wrong. Please try again."));
   }
 };

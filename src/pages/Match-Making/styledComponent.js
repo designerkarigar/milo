@@ -253,6 +253,61 @@ export const MatchMakingStyledComponent = styled.div`
     font-weight: 600;
   }
 
+  .match-toolbar {
+    width: 90%;
+    max-width: 1200px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 26px;
+    font-family: Quicksand;
+  }
+
+  .match-as {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: #11161f;
+  }
+
+  .match-as select {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid #cfd8e3;
+    font-family: Quicksand;
+    font-weight: 600;
+    min-width: 200px;
+  }
+
+  .requests-link {
+    border: none;
+    background: #0066ba;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-family: Quicksand;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .empty-con {
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .empty-con .requests-link {
+    background: #f06a8a;
+  }
+
+  .swipe-card .actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
   .match-content {
     margin-top: 50px;
     max-width: 1200px;

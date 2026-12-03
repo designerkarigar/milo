@@ -1,30 +1,16 @@
-import { BaseUrl } from "../../../Constants/Url";
+import { apiClient, apiErrorMessage, assertOk } from "../../Api/apiClient";
 
+/**
+ * PUT /manageBookings/updateStatus?uid&status — listing owner (or admin) changes a booking's status.
+ * Providers must follow the booking lifecycle (backend BOOKING_STATUS_TRANSITIONS); errors come back as
+ * HTTP 200 + status:"error" and are thrown with the backend message.
+ */
 export const manageBookings = async (status, uid) => {
-  const idToken = localStorage.getItem("idToken");
-  console.log(idToken);
-  console.log(status);
-  console.log(uid);
-
-  const headers = new Headers();
-  headers.append("token", idToken);
-
-  const requestOptions = {
-    method: "PUT",
-    headers: headers,
-  };
-
-  console.log(requestOptions);
   try {
-    const response = await fetch(
-      `${BaseUrl}/manageBookings/updateStatus?uid=${uid}&status=${status}`,
-      requestOptions
-    );
-
-    if (!response.ok) {
-      throw new Error("Error while updating status");
-    }
+    const response = await apiClient.put("/manageBookings/updateStatus", null, { params: { uid, status } });
+    assertOk(response, "Could not update the booking.");
+    return response;
   } catch (err) {
-    throw err;
+    throw new Error(apiErrorMessage(err, "Could not update the booking."));
   }
 };

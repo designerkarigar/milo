@@ -4,6 +4,7 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { toast } from "react-toastify";
 import { useAuth } from "../../contexts/AuthContext";
+import { signInUrl } from "../../utils/Functions/Others/signInRedirect";
 import { StyledLostFound } from "./styledComponent";
 import {
   StyledLostFoundDetailAside,
@@ -11,7 +12,14 @@ import {
   StyledMightBePetCTA,
   StyledOwnerContextStrip,
 } from "./lostFoundDetailsStyled";
-import { fetchLostAndFoundById, markLostReportReunited } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import {
+  closeLostFoundReport,
+  deleteLostFoundReport,
+  fetchLostAndFoundById,
+  markLostReportReunited,
+  updateLostFoundReport,
+} from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { LostFoundEditReportModal } from "./LostFoundEditReportModal";
 import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightingsApi";
 import { uploadPetImageToFirebase } from "../../utils/Functions/Pets/uploadPetImageToFirebase";
 import {
@@ -30,9 +38,14 @@ import {
 import defaultPhoto from "../../images/svgfiles/avatar-1.svg";
 import { LostFoundPetPhoto } from "./LostFoundPetPhoto";
 import { LostFoundContactReporterModal } from "./LostFoundContactReporterModal";
+import { ReportUserButton } from "../../components/ReportUser/ReportUserButton";
 import { LostFoundSightingsPanel } from "./LostFoundSightingsPanel";
 import { LostFoundMarkReunitedModal } from "./LostFoundMarkReunitedModal";
 import { LostFoundMightBeMyPetModal, sessionSentKey } from "./LostFoundMightBeMyPetModal";
+/**
+ * Public page: guests see the report (without the reporter's contact details). Sightings, "might be my pet", contact
+ * and reporting a user need sign-in — the buttons send guests to sign in and back here.
+ */
 export const LostFoundDetailsPage = () => {
   const { uid } = useParams();
   const navigate = useNavigate();
@@ -47,11 +60,14 @@ export const LostFoundDetailsPage = () => {
   const [sightingsPanelOpen, setSightingsPanelOpen] = useState(false);
   const [mightBeModalOpen, setMightBeModalOpen] = useState(false);
   const [matchRequestSent, setMatchRequestSent] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [ownerBusy, setOwnerBusy] = useState("");
 
+  const signedIn = Boolean(currentUser);
   const reloadItemFromList = useCallback(async () => {
-    const found = await fetchLostAndFoundById(uid);
+    const found = await fetchLostAndFoundById(uid, { signedIn });
     setItem(found ? normalizeLostFoundRecord(found) : null);
-  }, [uid]);
+  }, [uid, signedIn]);
 
   useEffect(() => {
     (async () => {
@@ -70,15 +86,7 @@ export const LostFoundDetailsPage = () => {
   const isOwner = useMemo(() => isLostFoundReportOwner(item, currentUser), [item, currentUser]);
   const statusNorm = useMemo(() => (item ? getNormalizedLostFoundStatus(item) : ""), [item]);
 
-  const hasSessionAuth = useMemo(() => {
-    if (currentUser) return true;
-    try {
-      const t = localStorage.getItem("idToken");
-      return Boolean(t && t !== "0");
-    } catch {
-      return false;
-    }
-  }, [currentUser]);
+  const hasSessionAuth = Boolean(currentUser);
 
   const isActiveLost = statusNorm === "LOST";
   const shouldFetchSightings = Boolean(item && isActiveLost && hasSessionAuth);
@@ -154,6 +162,7 @@ export const LostFoundDetailsPage = () => {
       String(item?.status || "").trim().toUpperCase();
     if (status === "FOUND") return `Found: ${item?.name || "Unknown Pet"}`;
     if (status === "REUNITED") return `Reunited: ${item?.name || "Unknown Pet"}`;
+    if (status === "RESOLVED") return `Closed: ${item?.name || "Unknown Pet"}`;
     return `Lost: ${item?.name || "Unknown Pet"}`;
   }, [item]);
 
@@ -161,8 +170,15 @@ export const LostFoundDetailsPage = () => {
   const ownerStatusLabel = useMemo(() => pickOwnerReportStatusLabel(item), [item]);
   const reunionStory = useMemo(() => pickReunionStory(item), [item]);
 
+  /** Guests: sign in, then come back to this report. */
+  const askToSignIn = () => navigate(signInUrl(`/lost-found/${encodeURIComponent(uid || "")}`));
+
   const handleReporterContactClick = () => {
     if (!item) return;
+    if (!signedIn) {
+      askToSignIn();
+      return;
+    }
     const ok = hasVisibleReporterContact(item);
     if (!ok) {
       toast.info("This reporter has not shared contact details (or none are visible).");
@@ -173,6 +189,50 @@ export const LostFoundDetailsPage = () => {
 
   const reportRouteId = uid ? encodeURIComponent(uid) : "";
   const showSightingsLaunch = Boolean(isActiveLost && hasSessionAuth);
+
+  const ownerApiUid = item ? getLostFoundReunionApiUid(item, uid) : "";
+  const isClosed = statusNorm === "REUNITED" || statusNorm === "RESOLVED";
+
+  const handleSaveEdit = async (values) => {
+    try {
+      setOwnerBusy("edit");
+      await updateLostFoundReport(ownerApiUid, values);
+      await reloadItemFromList();
+      setEditOpen(false);
+      toast.success("Report updated.");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setOwnerBusy("");
+    }
+  };
+
+  const handleCloseReport = async () => {
+    if (!window.confirm("Close this report? It will no longer appear as an active found pet.")) return;
+    try {
+      setOwnerBusy("close");
+      await closeLostFoundReport(ownerApiUid);
+      await reloadItemFromList();
+      toast.success("Report closed. Thank you for helping!");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setOwnerBusy("");
+    }
+  };
+
+  const handleDeleteReport = async () => {
+    if (!window.confirm("Delete this report permanently? Sightings and requests linked to it will no longer be reachable.")) return;
+    try {
+      setOwnerBusy("delete");
+      await deleteLostFoundReport(ownerApiUid);
+      toast.success("Report deleted.");
+      navigate("/lost-found", { replace: true });
+    } catch (error) {
+      toast.error(error.message);
+      setOwnerBusy("");
+    }
+  };
 
   const handleConfirmReunited = async ({ reunionMessage, reunionPhotoFile }) => {
     if (!item) return;
@@ -371,13 +431,13 @@ export const LostFoundDetailsPage = () => {
                         Contact Reporter
                       </button>
                     ) : null}
-                    {isFoundReport && hasSessionAuth && !isOwner ? (
+                    {isFoundReport && !isOwner ? (
                       <StyledMightBePetCTA style={{ flex: "1 1 100%", marginTop: 0 }}>
                         <button
                           type="button"
                           className="might-be-btn"
                           disabled={matchRequestSent}
-                          onClick={() => setMightBeModalOpen(true)}
+                          onClick={() => (hasSessionAuth ? setMightBeModalOpen(true) : askToSignIn())}
                         >
                           {matchRequestSent ? "Request Sent" : "🐾 This Might Be My Pet"}
                         </button>
@@ -402,7 +462,31 @@ export const LostFoundDetailsPage = () => {
                         🎉 Mark as Reunited
                       </button>
                     ) : null}
+                    {!isOwner && hasSessionAuth ? <ReportUserButton userName={item?.userName} displayName="the reporter" className="pill" label="Report user" /> : null}
                   </div>
+                  {isOwner && ownerApiUid ? (
+                    <div className="owner-manage" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+                      {!isClosed ? (
+                        <button type="button" className="pill" disabled={Boolean(ownerBusy)} onClick={() => setEditOpen(true)}>
+                          Edit report
+                        </button>
+                      ) : null}
+                      {isFoundReport ? (
+                        <button type="button" className="pill" disabled={Boolean(ownerBusy)} onClick={handleCloseReport}>
+                          {ownerBusy === "close" ? "Closing…" : "Close report"}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="pill"
+                        style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+                        disabled={Boolean(ownerBusy)}
+                        onClick={handleDeleteReport}
+                      >
+                        {ownerBusy === "delete" ? "Deleting…" : "Delete report"}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </StyledLostFoundDetailGrid>
             </>
@@ -428,6 +512,16 @@ export const LostFoundDetailsPage = () => {
         }}
         onConfirm={handleConfirmReunited}
         submitting={reuniteSubmitting}
+      />
+
+      <LostFoundEditReportModal
+        isOpen={editOpen}
+        report={item}
+        onClose={() => {
+          if (ownerBusy !== "edit") setEditOpen(false);
+        }}
+        onSave={handleSaveEdit}
+        submitting={ownerBusy === "edit"}
       />
 
       <LostFoundContactReporterModal

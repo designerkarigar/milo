@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { getBlogByID } from "../../utils/Functions/Blogs/getBlogByID";
 import { StyledBlogView } from "./styledComponent";
-import ReactQuill from "react-quill";
-import "react-quill/dist/quill.snow.css";
+import { QuillViewer } from "../../components/QuillViewer/QuillViewer";
 import { fetchContent } from "../../utils/Functions/Blogs/fetchContent";
 import { FadeLoader } from "react-spinners";
 import Footer from "../../components/Footer/index";
 import NewNavbar from "../../components/Navbar";
 import { getPastelColorForKey } from "../../utils/Functions/Others/getPastelColorForKey";
+import { prepareBlogHtml } from "../../utils/Functions/Blogs/prepareBlogHtml";
+import { SEO } from "../../components/SEO";
 
 function decodeBase64Html(base64Text) {
   if (!base64Text || typeof base64Text !== "string") return "";
@@ -29,13 +30,8 @@ export const BlogView = () => {
   const [blogTitle, setBlogTitle] = useState("");
   const [titleColor, setTitleColor] = useState(getPastelColorForKey(""));
   const location = useLocation();
-  const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const id = searchParams.get("id");
-
-  const modules = {
-    toolbar: false,
-  };
 
   useEffect(() => {
     if (id !== "0") {
@@ -52,7 +48,7 @@ export const BlogView = () => {
             decodeBase64Html(data?.content) || decodeBase64Html(photo?.image);
           if (inlineHtml) {
             setLoading(false);
-            setValue(inlineHtml);
+            setValue(prepareBlogHtml(inlineHtml, data?.title));
             return;
           }
 
@@ -61,21 +57,20 @@ export const BlogView = () => {
           }
           const content = await fetchContent(photo.url);
           setLoading(false);
-          setValue(content);
+          setValue(prepareBlogHtml(content, data?.title));
         } catch (error) {
           setLoading(false);
           alert("check your internet connection");
           console.log(error);
-          // navigate("/");
         }
       };
       getData();
-    } else {
     }
-  }, []);
+  }, [id]);
 
   return (
     <>
+      {blogTitle ? <SEO title={`${blogTitle} | Milo Pet Care Blog`} description={`${blogTitle} — read it on the Milo pet care blog.`} /> : null}
       <StyledBlogView>
         <div className="blogview-nav-con">
           <NewNavbar />
@@ -89,17 +84,7 @@ export const BlogView = () => {
             <h1 className="blog-title" style={{ color: titleColor }}>
               {blogTitle}
             </h1>
-            <ReactQuill
-              id="editor"
-              theme="snow"
-              value={value}
-              defaultValue={value}
-              className="editor"
-              onChange={setValue}
-              placeholder="loading..."
-              readOnly="true"
-              modules={modules}
-            ></ReactQuill>
+            <QuillViewer id="editor" className="editor" html={value} />
           </>
         )}
       </StyledBlogView>

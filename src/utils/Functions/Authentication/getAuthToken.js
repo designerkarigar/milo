@@ -26,6 +26,16 @@ const isCognitoToken = (token) => {
   return typeof issuer === "string" && issuer.includes("cognito-idp");
 };
 
+const EXPIRY_SKEW_MS = 30 * 1000;
+
+/** True when the JWT's `exp` has passed (or is about to). Tokens without `exp` are treated as valid. */
+const isExpired = (token) => {
+  const exp = Number(decodeJwtPayload(token)?.exp);
+  return Number.isFinite(exp) && exp * 1000 <= Date.now() + EXPIRY_SKEW_MS;
+};
+
+const isAdminPanelRoute = () => typeof window !== "undefined" && window.location.pathname.startsWith("/dashboard");
+
 /** Resolves once Firebase has restored the session (or after a timeout). */
 const waitForFirebaseUser = () =>
   new Promise((resolve) => {
@@ -51,13 +61,17 @@ const waitForFirebaseUser = () =>
 
 /**
  * Token for the milo API `token` header.
- * - Admin (Cognito) session → the stored Cognito token, so admin-role checks keep working.
- * - Public (Firebase) session → a fresh Firebase ID token (auto-refreshed by the SDK).
- * - Otherwise → the stored token, or null when logged out.
+ * - Admin panel (/dashboard) with a valid Cognito session → the stored Cognito token, so admin-role checks keep working.
+ * - Anywhere else, a live Firebase session wins → a fresh Firebase ID token (auto-refreshed by the SDK). A Cognito
+ *   token left in storage by a dashboard login must not turn public pages into the admin account's view.
+ * - No Firebase session → the (unexpired) Cognito token, else the stored Firebase token, else null.
+ * Expired Cognito tokens are never sent: admin login goes through /auth/signIn, so there is no session to refresh them.
  */
 export const getAuthToken = async () => {
   const stored = readStoredToken();
-  if (stored && isCognitoToken(stored)) return stored;
+  const storedIsCognito = Boolean(stored) && isCognitoToken(stored);
+  const cognito = storedIsCognito && !isExpired(stored) ? stored : null;
+  if (cognito && isAdminPanelRoute()) return cognito;
 
   const firebaseUser = await waitForFirebaseUser();
   if (firebaseUser) {
@@ -67,5 +81,6 @@ export const getAuthToken = async () => {
       // Fall back to the stored token below.
     }
   }
-  return stored;
+  if (cognito) return cognito;
+  return stored && !storedIsCognito ? stored : null;
 };

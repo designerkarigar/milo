@@ -8,6 +8,7 @@ import { StyledVetBookingCheckout } from "./styledComponent";
 import { FadeLoader } from "react-spinners";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCalendarAlt, faClock, faHospital, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
+import { addLocalDays, formatInputAsDDMMYYYY, localToday, parseLocalDateInput, toLocalDateInputValue } from "../../utils/Functions/Others/localDate";
 
 export const VetBookingCheckoutPage = () => {
   const location = useLocation();
@@ -124,21 +125,12 @@ export const VetBookingCheckoutPage = () => {
 
   // Validate if date is available (matches daysOfOperation)
   const isDateAvailable = (dateString) => {
-    if (!dateString) return false;
-    const date = new Date(dateString);
-    const dayOfWeek = date.getDay();
-    return availableDayNumbers.includes(dayOfWeek);
+    const date = parseLocalDateInput(dateString);
+    return Boolean(date) && availableDayNumbers.includes(date.getDay());
   };
 
-  // Format date to DD/MM/YYYY
-  const formatDate = (dateString) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
+  // Format date to DD/MM/YYYY (local calendar)
+  const formatDate = formatInputAsDDMMYYYY;
 
   // Get timezone
   const getTimezone = () => {
@@ -146,12 +138,10 @@ export const VetBookingCheckoutPage = () => {
   };
 
   const handleDateChange = (value) => {
-    const date = new Date(value);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    // Date must be future
-    if (date > today) {
+    const date = parseLocalDateInput(value);
+
+    // Date must be a future calendar day (local)
+    if (date && date > localToday()) {
       if (isDateAvailable(value)) {
         setSelectedDate(value);
         setSelectedTimeSlot(""); // Reset time slot when date changes
@@ -215,10 +205,8 @@ export const VetBookingCheckoutPage = () => {
     return null;
   }
 
-  // Get minimum date (tomorrow)
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
+  // Minimum date: tomorrow on the user's local calendar
+  const minDate = toLocalDateInputValue(addLocalDays(new Date(), 1));
 
   return (
     <>

@@ -47,7 +47,9 @@ export const StyledNavbar = styled.div`
     @media (max-width: 1280px) {
       margin-right: 20px;
     }
-    @media (max-width: 980px) {
+    /* Signed-in users get 4 more items (Community, Search, bell, avatar); below this width they no longer fit beside
+       the logo, so the burger menu takes over (keep in sync with the .burger-icon breakpoint below). */
+    @media (max-width: 1100px) {
       display: none;
     }
   }
@@ -57,13 +59,25 @@ export const StyledNavbar = styled.div`
     list-style: none;
     display: flex;
     flex-direction: row;
+    flex-wrap: nowrap;
     column-gap: 40px;
     align-items: baseline;
+
+    @media (max-width: 1280px) {
+      column-gap: 24px;
+    }
   }
 
   .nav-bar li:hover > .drop-down {
     opacity: 1;
     visibility: visible;
+  }
+  /* The menu sits 20px below "Services" (.drop-down margin-top). Extend the item's hover area over that gap (and take
+     the space back with a negative margin so the header doesn't grow); otherwise the pointer leaves the item on its
+     way down, the menu fades out and its first entry can't be clicked. (The only <li> in the bar is "Services".) */
+  .nav-bar > li {
+    padding-bottom: 20px;
+    margin-bottom: -20px;
   }
   .drop-down {
     visibility: hidden;
@@ -107,6 +121,11 @@ export const StyledNavbar = styled.div`
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
+    white-space: nowrap;
+
+    @media (max-width: 1280px) {
+      font-size: 1.1rem;
+    }
   }
   .underline {
     &:hover {
@@ -189,20 +208,29 @@ export const StyledNavbar = styled.div`
     }
   }
 
+  /* Mobile menu. Closed = slid up by its own height AND visibility:hidden: on short windows its content is taller
+     than 100vh and used to overflow back into view (the pink Login button showed over the desktop header and took
+     clicks meant for "Home"). Open = pinned to the screen (fixed, so the page scrolling behind it can't carry it
+     away) and scrolls itself when the content doesn't fit ("safe" keeps the top reachable; scrolling doesn't chain
+     into the page). */
   .res-navbar {
-    position: absolute;
+    position: fixed;
+    overscroll-behavior: contain;
     top: 0;
     left: 0;
     transform: translateY(-100%);
+    visibility: hidden;
     display: flex;
     width: 100%;
     flex-direction: column;
     justify-content: center;
+    justify-content: safe center;
     align-items: center;
     height: 100vh;
+    overflow-y: auto;
 
     background-color: white;
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease, visibility 0s linear 0.3s;
 
     .res-list {
       width: 100%;
@@ -260,18 +288,14 @@ export const StyledNavbar = styled.div`
     text-decoration: none;
   }
 
-  .visible {
+  .res-navbar.visible {
     z-index: 100;
     transform: translateY(0);
+    visibility: visible;
+    transition: transform 0.3s ease, visibility 0s;
   }
 
-  @media (max-width: 1280) {
-  }
-
-  @media (max-width: 980px) {
-    /* .res-navbar {
-      display: block;
-    } */
+  @media (max-width: 1100px) {
     .burger-icon {
       display: block;
       width: 50px;
@@ -440,141 +464,5 @@ export const StyledNavbar = styled.div`
     font-size: 1.2rem;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  .profile-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.45);
-  }
-
-  .profile-modal {
-    position: relative;
-    width: min(520px, 100%);
-    max-height: calc(100vh - 40px);
-    overflow-y: auto;
-    border-radius: 24px;
-    background: white;
-    padding: 28px;
-    color: #263238;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
-
-    h2 {
-      margin: 0 0 22px;
-      color: #0066ba;
-      font-size: 1.7rem;
-    }
-  }
-
-  .profile-modal-close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 32px;
-    height: 32px;
-    border: none;
-    border-radius: 50%;
-    background: #f3f6f9;
-    color: #263238;
-    cursor: pointer;
-    font-size: 1.1rem;
-    font-weight: 700;
-  }
-
-  .profile-status,
-  .profile-error {
-    margin: 0;
-    color: #5b6770;
-    font-size: 1rem;
-  }
-
-  .profile-error {
-    color: #d32f2f;
-  }
-
-  .profile-summary {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-  }
-
-  .profile-photo,
-  .profile-photo-placeholder {
-    width: 110px;
-    height: 110px;
-    flex: 0 0 110px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 3px solid #f06a8a;
-  }
-
-  .profile-photo-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f3f8fd;
-    color: #0066ba;
-    font-size: 2rem;
-    font-weight: 700;
-  }
-
-  .profile-summary-details {
-    flex: 1;
-    min-width: 0;
-
-    h3 {
-      margin: 0 0 8px;
-      color: #263238;
-      font-size: 1.35rem;
-    }
-
-    p {
-      margin: 0 0 16px;
-      color: #5b6770;
-      line-height: 1.5;
-    }
-  }
-
-  .profile-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
-
-    span {
-      color: #7a8790;
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    strong {
-      color: #263238;
-      font-size: 0.98rem;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .profile-modal {
-      padding: 24px 20px;
-    }
-
-    .profile-summary {
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-
-    .profile-field {
-      text-align: left;
-    }
   }
 `;

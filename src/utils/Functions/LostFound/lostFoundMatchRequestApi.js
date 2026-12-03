@@ -1,4 +1,4 @@
-import { apiClient } from "../Api/apiClient";
+import { apiClient, isMissingGatewayRoute } from "../Api/apiClient";
 
 function coerceList(payload) {
   if (payload == null) return [];
@@ -67,6 +67,39 @@ export async function fetchIncomingMatchRequests() {
     headers: { Accept: "application/json" },
   });
   return pickClaimList(response);
+}
+
+/**
+ * Admin oversight: every claim (GET /v1/claim-requests/received?scope=all — admins only, backend 2026-12-01).
+ * Before that backend is deployed the parameter is ignored and only the admin's own received claims come back.
+ */
+export async function fetchAllClaimsAsAdmin() {
+  const response = await apiClient.get("/claim-requests/received", { params: { scope: "all" }, headers: { Accept: "application/json" } });
+  return pickClaimList(response);
+}
+
+/** Thrown by fetchSentMatchRequests when the API Gateway has no /claim-requests/sent route (dev, 2026-11-30). */
+export class ClaimsSentUnavailableError extends Error {
+  constructor() {
+    super("Claims you've sent aren't available yet.");
+    this.name = "ClaimsSentUnavailableError";
+  }
+}
+
+/**
+ * Claims you sent on other people's FOUND posts (claimant view, read-only: only the finder can change
+ * a claim's status). GET /v1/claim-requests/sent
+ * API Gateway answers 403 "Missing Authentication Token" for a route it doesn't have — surfaced as
+ * ClaimsSentUnavailableError so the page can say so instead of showing an auth error.
+ */
+export async function fetchSentMatchRequests() {
+  try {
+    const response = await apiClient.get("/claim-requests/sent", { headers: { Accept: "application/json" } });
+    return pickClaimList(response);
+  } catch (error) {
+    if (isMissingGatewayRoute(error)) throw new ClaimsSentUnavailableError();
+    throw error;
+  }
 }
 
 /** @param {"ACCEPTED"|"REJECTED"} status */

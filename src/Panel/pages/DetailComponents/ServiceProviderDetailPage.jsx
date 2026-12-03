@@ -106,16 +106,6 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
     }));
   };
 
-  const handleLocationChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      location: {
-        ...prev.location,
-        [field]: value,
-      },
-    }));
-  };
-
   const handlePhotoAccept = (index) => {
     setPhotos((prev) => {
       const updated = [...prev];

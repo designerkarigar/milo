@@ -983,7 +983,7 @@ export const StyledLostFound = styled.main`
     position: absolute;
     top: 12px;
     left: 12px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 0.06em;
     padding: 7px 12px;
@@ -1009,7 +1009,7 @@ export const StyledLostFound = styled.main`
     position: absolute;
     top: 12px;
     right: 12px;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 0.05em;
     text-transform: uppercase;

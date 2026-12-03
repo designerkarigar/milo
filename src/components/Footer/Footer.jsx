@@ -5,7 +5,6 @@ import { StyledFooter } from "./FooterStyledComponent";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
-import TwitterIcon from "@mui/icons-material/Twitter";
 import YoutubeIcon from "@mui/icons-material/YouTube";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -285,11 +284,11 @@ export const Footer = () => {
         </svg>
         <div className="footer-content">
           <div className="heading-con">
-            <h1>
+            <h2>
               <span className="yellow">How can we help?</span>
               <br />
               Contact us anytime.
-            </h1>
+            </h2>
             <p className="site-description">
               Milo.social — Your community for caring, sharing and supporting pet parents of all kinds.
             </p>
@@ -297,12 +296,12 @@ export const Footer = () => {
 
           <div className="foot-link-con">
             <ul className="contact-list">
-              <a>
+              <li>
                 <span className="footer-icon">
                   <FontAwesomeIcon icon={faLocationDot} />
                 </span>
-                 India
-              </a>
+                India
+              </li>
               <a href="tel:+919927223949">
                 <span className="footer-icon">
                   <FontAwesomeIcon icon={faPhone} />
@@ -338,25 +337,16 @@ export const Footer = () => {
           </div>
           <div className="line">
             <ul>
-              <a
-                href="https://www.facebook.com/profile.php?id=100090751023297"
-                target="_blank"
-              >
+              <a href="https://www.facebook.com/profile.php?id=100090751023297" target="_blank" rel="noreferrer" aria-label="Milo on Facebook">
                 <FacebookIcon fontSize="inherit" />
               </a>
-              <a
-                href="https://www.instagram.com/milo.social.app/"
-                target="_blank"
-              >
+              <a href="https://www.instagram.com/milo.social.app/" target="_blank" rel="noreferrer" aria-label="Milo on Instagram">
                 <InstagramIcon fontSize="inherit" />
               </a>
-              <a
-                href="https://www.linkedin.com/company/milo-social/"
-                target="_blank"
-              >
+              <a href="https://www.linkedin.com/company/milo-social/" target="_blank" rel="noreferrer" aria-label="Milo on LinkedIn">
                 <LinkedInIcon fontSize="inherit" />
               </a>
-              <a href="https://www.youtube.com/@milo.social" target="_blank">
+              <a href="https://www.youtube.com/@milo.social" target="_blank" rel="noreferrer" aria-label="Milo on YouTube">
                 <YoutubeIcon fontSize="inherit" />
               </a>
             </ul>

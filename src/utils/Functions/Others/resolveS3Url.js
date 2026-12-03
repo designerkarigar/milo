@@ -47,30 +47,29 @@ function encodeRelativeMediaPath(path) {
     .join("/");
 }
 
-export const resolveS3Url = (url) => {
-  if (!url || typeof url !== "string") return "";
-  if (url.startsWith("data:") || url.startsWith("blob:")) return url;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-
-  const base = StaticMediaBaseUrl.endsWith("/")
-    ? StaticMediaBaseUrl
-    : `${StaticMediaBaseUrl}/`;
-  return `${base}${encodeRelativeMediaPath(url)}`;
+const mediaUrlForKey = (key) => {
+  const base = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
+  return `${base}${encodeRelativeMediaPath(key)}`;
 };
 
 /**
- * Use for `<img src>`: Milo APIs often return raw S3 HTTPS URLs that browsers cannot load (private bucket).
- * When the URL is path-style or virtual-hosted S3, rewrite to CloudFront (`resolveS3Url` on object key).
+ * Loadable URL for a stored media reference:
+ * - object keys (`user/pets/x.jpg`) → CloudFront;
+ * - raw S3 HTTPS URLs (path-style or virtual-hosted) → CloudFront too: the bucket is private, so the browser gets
+ *   403 XML from S3 (Chrome blocks it as ORB). Lost & Found and pets store many of these;
+ * - other URLs (Firebase / Google Storage, CloudFront, data:, blob:) unchanged.
  */
-export function resolveS3UrlForDisplay(value) {
-  if (!value || typeof value !== "string") return "";
-  const s = value.trim();
+export const resolveS3Url = (url) => {
+  if (!url || typeof url !== "string") return "";
+  const s = url.trim();
   if (!s) return "";
   if (s.startsWith("data:") || s.startsWith("blob:")) return s;
   if (s.startsWith("http://") || s.startsWith("https://")) {
     const key = parseAwsS3HttpUrlToObjectKey(s);
-    if (key) return resolveS3Url(key);
-    return s;
+    return key ? mediaUrlForKey(key) : s;
   }
-  return resolveS3Url(s);
-}
+  return mediaUrlForKey(s);
+};
+
+/** Same as resolveS3Url (kept for existing callers). */
+export const resolveS3UrlForDisplay = resolveS3Url;

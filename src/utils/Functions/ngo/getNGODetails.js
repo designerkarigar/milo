@@ -1,5 +1,6 @@
 import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
+import { apiErrorMessage } from "../Api/apiClient";
 
 const getNGODetails = async (userName) => {
   const idToken = localStorage.getItem("idToken");
@@ -13,7 +14,7 @@ const getNGODetails = async (userName) => {
     const userInfo = await axios.get(BaseUrl + `/ngo/${userName}`, config);
     return userInfo.data.response.record[0];
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 

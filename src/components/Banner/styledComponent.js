@@ -50,7 +50,8 @@ export const StyledBanner = styled.div`
     justify-content: flex-start;
     flex-direction: column;
     align-items: flex-start;
-    h1 {
+    h1,
+    h2 {
       width: 100%;
       line-height: 1.3;
       text-align: left;
@@ -97,6 +98,7 @@ export const StyledBanner = styled.div`
     }
   }
 
+  /* Decorative overlay: its box covers the lower part of the CTA button, so it must not take clicks. */
   .banner-wave {
     position: absolute;
     bottom: -1px;
@@ -105,6 +107,7 @@ export const StyledBanner = styled.div`
     overflow: hidden;
     line-height: 0;
     transform: rotate(180deg);
+    pointer-events: none;
   }
 
   .banner-wave svg {
@@ -121,7 +124,8 @@ export const StyledBanner = styled.div`
 
   @media (max-width: 1500px) {
     .heading {
-      h1 {
+      h1,
+    h2 {
         font-size: 2.3rem;
       }
       .heading-second-line {
@@ -148,7 +152,8 @@ export const StyledBanner = styled.div`
 
   @media (max-width: 980px) {
     .heading {
-      h1 {
+      h1,
+    h2 {
         font-size: 2rem;
       }
       .heading-second-line {
@@ -184,7 +189,8 @@ export const StyledBanner = styled.div`
       margin-top: 20px;
     }
     .heading {
-      h1 {
+      h1,
+    h2 {
         text-align: center;
       }
     }
@@ -222,7 +228,8 @@ export const StyledBanner = styled.div`
     }
 
     .heading {
-      h1 {
+      h1,
+    h2 {
         font-size: 1.6rem;
       }
       .heading-second-line {
@@ -233,7 +240,8 @@ export const StyledBanner = styled.div`
 
   @media (max-width: 400px) {
     .heading {
-      h1 {
+      h1,
+    h2 {
         font-size: 1.3rem;
       }
       .heading-second-line {

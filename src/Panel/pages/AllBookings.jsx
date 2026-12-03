@@ -1,8 +1,6 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import {
-  CRow,
-  CCol,
   CCard,
   CCardBody,
   CCardHeader,
@@ -18,12 +16,14 @@ import { FadeLoader } from "react-spinners";
 import { getSingleBookings } from "../../utils/Functions/Bookings/getSingleBooking";
 import { getStatusColor } from "../../utils/Functions/Others/getColor";
 import { manageBookings } from "../../utils/Functions/Bookings/ManageBookings/manageBookings";
+import { bookingVerificationText, setBookingVerified } from "../../utils/Functions/Admin/bookingVerificationApi";
 import { useLocation } from "react-router-dom";
 
 const AllBookings = () => {
   const [visible, setVisible] = useState(false);
   const [allBooking, setAllBookings] = useState();
   const [bookinguid, setBookingUid] = useState();
+  const [verifying, setVerifying] = useState(false);
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -31,15 +31,19 @@ const AllBookings = () => {
   const uid = queryParams.get("uid");
 
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const res = await getSingleBookings(type, uid);
-        setAllBookings(res);
+        if (active) setAllBookings(res);
       } catch (err) {
         console.log(err);
       }
     })();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [type, uid]);
 
   const updateStatus = async (status, uid) => {
     try {
@@ -54,6 +58,22 @@ const AllBookings = () => {
       }
     } catch (err) {
       alert(err);
+    }
+  };
+
+  const toggleVerified = async () => {
+    if (!allBooking?.uid) return;
+    const next = allBooking.verified !== true;
+    setVerifying(true);
+    try {
+      await setBookingVerified(allBooking.uid, next);
+      // Reload so verifiedAt / verifiedBy come from the server.
+      const fresh = await getSingleBookings(type, uid);
+      setAllBookings(fresh || { ...allBooking, verified: next });
+    } catch (err) {
+      alert(err.message || err);
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -117,15 +137,26 @@ const AllBookings = () => {
                 {allBooking.bookingStatus}
               </span>
             </p>
-            <CButton
-              color="primary"
-              onClick={() => {
-                setVisible(!visible);
-                setBookingUid(allBooking.uid);
-              }}
-            >
-              Edit Status
-            </CButton>
+            <p>
+              Verification:{" "}
+              <span style={{ color: allBooking.verified === true ? "#166534" : "#92400e", fontWeight: 600 }}>
+                {bookingVerificationText(allBooking) || "Not verified"}
+              </span>
+            </p>
+            <div className="d-flex gap-2">
+              <CButton
+                color="primary"
+                onClick={() => {
+                  setVisible(!visible);
+                  setBookingUid(allBooking.uid);
+                }}
+              >
+                Edit Status
+              </CButton>
+              <CButton color={allBooking.verified === true ? "secondary" : "success"} variant="outline" onClick={toggleVerified} disabled={verifying}>
+                {verifying ? "Saving…" : allBooking.verified === true ? "Remove verification" : "Mark verified"}
+              </CButton>
+            </div>
           </CCardBody>
         </CCard>
       ) : (

@@ -1,0 +1,4 @@
+output/
+*.token
+*token*.txt
+*credentials*.json

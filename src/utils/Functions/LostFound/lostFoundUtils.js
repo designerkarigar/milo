@@ -607,15 +607,16 @@ export function mongoPrimaryKeyString(record) {
 
 /**
  * Stable row id for routing and React keys.
- * Prefer `_id` over `uid`: Milo lost-report `_id` equals `sighting.reportId`; `uid` on a row may be a different
- * identifier (e.g. profile id), which would break `/reports/:id/sightings` if used first.
+ * Prefer `uid`: the detail route is `/lost-found/:uid`, the report is fetched with GET /lostAndFound/{uid}, and
+ * `sighting.reportId` equals the report `uid` (verified on dev 2026-12-01; the API never returns `_id`). `_id` / `id`
+ * are fallbacks for rows without a uid.
  */
 export function getLostFoundStableId(record) {
   if (!record || typeof record !== "object") return "";
-  const fromMid = mongoPrimaryKeyString(record);
-  if (fromMid) return fromMid;
   const fromUid = firstNonEmptyTrimmed([record.uid]);
   if (fromUid) return fromUid;
+  const fromMid = mongoPrimaryKeyString(record);
+  if (fromMid) return fromMid;
   return firstNonEmptyTrimmed([record.id]);
 }
 

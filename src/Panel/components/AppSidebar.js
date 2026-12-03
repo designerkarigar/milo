@@ -5,11 +5,11 @@ import { AppSidebarNav } from "./AppSidebarNav";
 import SimpleBar from "simplebar-react";
 import "simplebar/dist/simplebar.min.css";
 import getNavConfig from "../_nav";
-const AppSidebar = () => {
+/** `role` comes from the verified dashboard session (DashBoardPage); empty while it loads or when not staff. */
+const AppSidebar = ({ role = "" }) => {
   const dispatch = useDispatch();
   const unfoldable = useSelector((state) => state.sidebarUnfoldable);
   const sidebarShow = useSelector((state) => state.sidebarShow);
-  const role = localStorage.getItem("role");
 
   return (
     <CSidebar
@@ -27,6 +27,7 @@ const AppSidebar = () => {
       </CSidebarNav>
       <CSidebarToggler
         className="d-none d-lg-flex"
+        aria-label={unfoldable ? "Expand sidebar" : "Narrow sidebar"}
         onClick={() =>
           dispatch({ type: "set", sidebarUnfoldable: !unfoldable })
         }

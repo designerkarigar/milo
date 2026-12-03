@@ -1,2 +1,2 @@
-import { MatchMaking } from "../../images/svgfiles/MatchMaking";
+import { MatchMaking } from "./MatchMaking";
 export default MatchMaking;

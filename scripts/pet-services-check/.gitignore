@@ -1,0 +1,5 @@
+# Screenshots from ui-check.mjs are regenerated each run.
+output/
+# Never commit tokens or credentials.
+*token*.txt
+*credentials*.json

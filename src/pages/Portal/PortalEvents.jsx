@@ -12,7 +12,7 @@ import {
 } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
 import { getEvents } from "../../utils/Functions/Events/events";
-import { BaseUrlS3 } from "../../utils/Constants/Url";
+import { resolveS3Url } from "../../utils/Functions/Others/resolveS3Url";
 
 export const PortalEvents = () => {
   const [loading, setLoading] = useState(false);
@@ -58,7 +58,8 @@ export const PortalEvents = () => {
               onClick={() => navigate(`/dashboard/EventsView?id=${card.uid}`)}
             >
               <CCardImage
-                src={BaseUrlS3 + card.photos[0]?.url}
+                src={resolveS3Url(card.photos?.[0]?.url)}
+                alt=""
                 orientation="top"
                 className="mb-0"
               />

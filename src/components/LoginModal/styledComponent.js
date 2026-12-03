@@ -320,10 +320,34 @@ export const StyledLoginModal = styled.div`
     cursor: pointer;
     font-size: 0.9rem;
     text-align: right;
-    padding: 0;
-    margin-top: -10px;
+    /* ≥ 24px tap target without moving the link down. */
+    min-height: 24px;
+    padding: 2px 0;
+    margin-top: -12px;
 
     &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .login-notice {
+    margin: 8px 0 4px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #0066ba;
+    font-weight: 700;
+  }
+
+  .recaptcha-notice {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #64748b;
+    text-align: center;
+
+    a {
+      color: #0066ba;
       text-decoration: underline;
     }
   }

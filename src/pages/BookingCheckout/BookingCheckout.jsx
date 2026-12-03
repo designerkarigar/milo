@@ -7,7 +7,8 @@ import { createCrecheBooking } from "../../utils/Functions/Bookings/createCreche
 import { StyledBookingCheckout } from "./styledComponent";
 import { FadeLoader } from "react-spinners";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCalendarAlt, faClock, faPaw, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
+import { faCalendarAlt, faPaw, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
+import { addLocalDays, formatInputAsDDMMYYYY, localToday, parseLocalDateInput, toLocalDateInputValue } from "../../utils/Functions/Others/localDate";
 
 export const BookingCheckoutPage = () => {
   const location = useLocation();
@@ -59,10 +60,9 @@ export const BookingCheckoutPage = () => {
 
   // Calculate days and amount when dates change
   useEffect(() => {
-    if (fromDate && toDate) {
-      const from = new Date(fromDate);
-      const to = new Date(toDate);
-      
+    const from = parseLocalDateInput(fromDate);
+    const to = parseLocalDateInput(toDate);
+    if (from && to) {
       if (to >= from) {
         // Count only available days
         let days = 0;
@@ -95,26 +95,17 @@ export const BookingCheckoutPage = () => {
 
   // Validate if date is available (matches daysOfOperation)
   const isDateAvailable = (dateString) => {
-    if (!dateString) return false;
-    const date = new Date(dateString);
-    const dayOfWeek = date.getDay();
-    return availableDayNumbers.includes(dayOfWeek);
+    const date = parseLocalDateInput(dateString);
+    return Boolean(date) && availableDayNumbers.includes(date.getDay());
   };
 
-  // Format date to DD/MM/YYYY
-  const formatDate = (dateString) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
+  // Format date to DD/MM/YYYY (local calendar)
+  const formatDate = formatInputAsDDMMYYYY;
 
   // Get current date and time in required format
   const getCurrentDateTime = () => {
     const now = new Date();
-    const bookingDate = formatDate(now.toISOString().split('T')[0]);
+    const bookingDate = formatDate(toLocalDateInputValue(now));
     const hours = String(now.getHours()).padStart(2, "0");
     const minutes = String(now.getMinutes()).padStart(2, "0");
     const seconds = String(now.getSeconds()).padStart(2, "0");
@@ -128,19 +119,19 @@ export const BookingCheckoutPage = () => {
   };
 
   const handleDateChange = (type, value) => {
-    const date = new Date(value);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
+    const date = parseLocalDateInput(value);
+    if (!date) return;
+
     if (type === "from") {
-      // From date can be present or future
-      if (date >= today || date.toDateString() === today.toDateString()) {
+      // From date can be today or later (local calendar)
+      if (date >= localToday()) {
         if (isDateAvailable(value)) {
           setFromDate(value);
           setError("");
-          
+
           // If toDate is before new fromDate, reset toDate
-          if (toDate && new Date(toDate) < date) {
+          const currentTo = parseLocalDateInput(toDate);
+          if (currentTo && currentTo < date) {
             setToDate("");
           }
         } else {
@@ -156,8 +147,8 @@ export const BookingCheckoutPage = () => {
         return;
       }
       
-      const from = new Date(fromDate);
-      if (date > from) {
+      const from = parseLocalDateInput(fromDate);
+      if (from && date > from) {
         setToDate(value);
         setError("");
       } else {
@@ -215,15 +206,12 @@ export const BookingCheckoutPage = () => {
     return null;
   }
 
-  // Get minimum date (today)
-  const today = new Date().toISOString().split('T')[0];
-  
-  // Get minimum to date (day after fromDate)
-  const minToDate = fromDate ? (() => {
-    const nextDay = new Date(fromDate);
-    nextDay.setDate(nextDay.getDate() + 1);
-    return nextDay.toISOString().split('T')[0];
-  })() : "";
+  // Minimum from date: today on the user's local calendar
+  const today = toLocalDateInputValue(new Date());
+
+  // Minimum to date: the day after fromDate
+  const fromDay = parseLocalDateInput(fromDate);
+  const minToDate = fromDay ? toLocalDateInputValue(addLocalDays(fromDay, 1)) : "";
 
   return (
     <>

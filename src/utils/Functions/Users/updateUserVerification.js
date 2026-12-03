@@ -1,4 +1,5 @@
 import { BaseUrl } from "../../Constants/Url";
+import { apiErrorMessage } from "../Api/apiClient";
 
 export const updateUserVerification = async (type, userName, status) => {
   const idToken = localStorage.getItem("idToken");
@@ -45,6 +46,6 @@ export const updateUserVerification = async (type, userName, status) => {
 
     return;
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

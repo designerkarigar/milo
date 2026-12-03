@@ -2,9 +2,10 @@ import React, { useState, useRef, useEffect } from "react";
 import { StyledSearchBox } from "./styledComponent";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
-import { INDIAN_CITIES } from "../../utils/Constants/IndianCities";
+import { useCityList } from "../../utils/hooks/useCityList";
 
 export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or services..." }) => {
+  const cityList = useCityList();
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -19,7 +20,7 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
     }
     
     const lowerQuery = query.toLowerCase().trim();
-    return INDIAN_CITIES.filter(city => 
+    return cityList.filter(city =>
       city.toLowerCase().startsWith(lowerQuery)
     ).slice(0, 5); // Show top 5 suggestions
   };
@@ -110,6 +111,7 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
             type="text"
             className="search-input"
             placeholder={placeholder}
+            aria-label={placeholder || "Search"}
             value={searchQuery}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}

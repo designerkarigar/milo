@@ -1,5 +1,6 @@
 import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
+import { apiErrorMessage } from "../Api/apiClient";
 
 export const getVets = async (pageNo = 0, pageSize = 20, lat = null, long = null, searchQuery = null, city = null) => {
   try {
@@ -25,6 +26,6 @@ export const getVets = async (pageNo = 0, pageSize = 20, lat = null, long = null
     // Return full record data for display
     return userInfo.data.response.record || [];
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

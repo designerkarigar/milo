@@ -64,6 +64,7 @@ const PanelLogin = () => {
                       </CInputGroupText>
                       <CFormInput
                         placeholder="Username"
+                        aria-label="Username"
                         autoComplete="username"
                         value={username}
                         onChange={(e) => setUserName(e.target.value)}
@@ -81,6 +82,7 @@ const PanelLogin = () => {
                       <CFormInput
                         type="password"
                         placeholder="Password"
+                        aria-label="Password"
                         autoComplete="current-password"
                         id="password"
                         value={password}

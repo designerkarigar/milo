@@ -84,16 +84,20 @@ export const StyledBlogSection = styled.div`
     font-size: 1.2rem;
   }
 
+  /* Cards wrap on wide screens and become a horizontal scroll row on phones (see the 650px rule). No fixed
+     min-width: it was wider than the screen and the page's overflow-x: hidden clipped the outer cards. */
   .card-con {
     display: flex;
     flex-direction: row;
     width: 100%;
+    box-sizing: border-box;
+    padding: 0 20px;
     justify-content: center;
     align-items: center;
     column-gap: 40px;
+    row-gap: 30px;
     margin-top: 50px;
     margin-bottom: 50px;
-    min-width: 1409px;
     flex-wrap: wrap;
   }
   .card {
@@ -150,11 +154,7 @@ export const StyledBlogSection = styled.div`
       /* flex-direction: column; */
     }
     .card-con {
-      flex-wrap: wrap;
-      min-width: 200px;
-    }
-    .card {
-      margin: 30px 10px;
+      column-gap: 24px;
     }
   }
 
@@ -193,37 +193,48 @@ export const StyledBlogSection = styled.div`
       margin-top: 0;
     }
 
+    /* Phones: one swipeable row with a visible scrollbar (cards used to be hidden here). */
     .card-con {
-      display: none;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      column-gap: 16px;
+      margin-top: 30px;
+      margin-bottom: 30px;
+      padding-bottom: 12px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 transparent;
+
+      &::-webkit-scrollbar {
+        height: 8px;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 999px;
+      }
     }
 
     .card {
-      width: 100%;
-      flex-direction: row;
-      height: fit-content;
-      margin: 5px 10px;
+      flex: 0 0 75%;
+      max-width: 260px;
+      height: 240px;
+      border-radius: 28px;
+      scroll-snap-align: start;
     }
 
-    .card:nth-child(odd) {
-      transform: none;
-    }
-    .card:nth-child(even) {
-      transform: none;
-    }
-    .card-img {
-      width: 60%;
-      height: 100%;
+    .card-img,
+    .card-img img {
+      border-radius: 28px;
     }
 
     .card-text {
-      width: 100%;
+      font-size: 1.05rem;
+      padding: 14px 10px;
     }
   }
 
   @media (max-width: 500px) {
-    .card-img {
-      display: none;
-    }
     .text-con {
       width: 100%;
       padding: 0 20px;

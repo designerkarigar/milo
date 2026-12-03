@@ -11,19 +11,45 @@ import {
   cilUser,
   cilList,
   cilLocationPin,
+  cilImage,
+  cilWarning,
+  cilShieldAlt,
+  cilBullhorn,
+  cilStorage,
+  cilTask,
+  cilCalendar,
+  cilSettings,
 } from "@coreui/icons";
 
+// Pet registration + insurance work (agents and admins).
+const petServicesNav = [
+  {
+    component: CNavTitle,
+    name: "Pet services",
+  },
+  {
+    component: CNavItem,
+    name: "Work queue",
+    to: "/dashboard/pet-services/queue",
+    icon: <CIcon icon={cilTask} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: "Appointments desk",
+    to: "/dashboard/pet-services/appointments",
+    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
+  },
+];
+
 export const getNavConfig = (role) => {
+  if (role === "agent") return petServicesNav;
+
   const nav = [
     {
       component: CNavItem,
       name: "Dashboard",
       to: "/dashboard",
       icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" />,
-    },
-    {
-      component: CNavTitle,
-      name: "Bookings",
     },
   ];
 
@@ -70,11 +96,70 @@ export const getNavConfig = (role) => {
     },
     {
       component: CNavItem,
+      name: "Activists",
+      to: "/dashboard/all-activists",
+      icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Pet shops",
+      to: "/dashboard/all-shops",
+      icon: <CIcon icon={cilStorage} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
       name: "User",
       to: "/dashboard/all-user",
       icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
     },
 
+    ...petServicesNav,
+    {
+      component: CNavItem,
+      name: "Pet services setup",
+      to: "/dashboard/pet-services/settings",
+      icon: <CIcon icon={cilSettings} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavTitle,
+      name: "Trust & Safety",
+    },
+    {
+      component: CNavItem,
+      name: "Community posts",
+      to: "/dashboard/community",
+      icon: <CIcon icon={cilImage} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Places to review",
+      to: "/dashboard/places-review",
+      icon: <CIcon icon={cilLocationPin} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Reported users",
+      to: "/dashboard/reports",
+      icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "L&F · claims · adoption",
+      to: "/dashboard/oversight",
+      icon: <CIcon icon={cilShieldAlt} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Send notification",
+      to: "/dashboard/broadcast",
+      icon: <CIcon icon={cilBullhorn} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Support view",
+      to: "/dashboard/support-view",
+      icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
+    },
     {
       component: CNavGroup,
       name: "Site Controls",

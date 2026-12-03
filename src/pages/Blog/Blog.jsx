@@ -5,7 +5,7 @@ import NewNavbar from "../../components/Navbar/index";
 import { useEffect } from "react";
 import { getBlogs } from "../../utils/Functions/Blogs/getBlogs";
 import { resolveS3Url } from "../../utils/Functions/Others/resolveS3Url";
-import { getBlogThumbnailUrl } from "../../utils/Functions/Blogs/getBlogThumbnailUrl";
+import { useBlogThumbnails } from "../../utils/hooks/useBlogThumbnails";
 import NewFooter from "../../components/Footer";
 import { FadeLoader } from "react-spinners";
 import { SEO } from "../../components/SEO";
@@ -36,22 +36,14 @@ const formatBlogDate = (value) => {
 export const Blog = () => {
   const [blogdata, setBlogData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const thumbnails = useBlogThumbnails(blogdata, DEFAULT_THUMBNAIL);
 
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
         const blogs = await getBlogs();
-        const blogsWithThumbnail = await Promise.all(
-          (blogs || []).map(async (blog) => {
-            const thumbnailUrl = await getBlogThumbnailUrl(
-              blog,
-              DEFAULT_THUMBNAIL
-            );
-            return { ...blog, thumbnailUrl };
-          })
-        );
-        setBlogData(blogsWithThumbnail);
+        setBlogData(blogs || []);
       } catch (error) {
         alert("Network error");
       } finally {
@@ -83,6 +75,7 @@ export const Blog = () => {
           <NewNavbar />
         </div>
         <div className="blog-main-con">
+          <h1 className="visually-hidden">Milo pet care blog</h1>
           <div className="blog-wave">
             <svg
               data-name="Layer 1"
@@ -110,7 +103,7 @@ export const Blog = () => {
                 >
                   <div className="blog-card-img">
                     <img
-                      src={resolveS3Url(blog.thumbnailUrl || DEFAULT_THUMBNAIL)}
+                      src={resolveS3Url(thumbnails[blog.uid] || DEFAULT_THUMBNAIL)}
                       alt={blog.title || "Pet care blog article"}
                       onError={(e) => {
                         e.target.src = DEFAULT_THUMBNAIL;

@@ -5,6 +5,7 @@ import Footer from "../../components/Footer";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
 import { fetchLostAndFoundById } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightingsApi";
 import {
   formatRelativeShort,
@@ -21,6 +22,7 @@ import {
 export const LostFoundSightingDetailPage = () => {
   const { uid, sightingUid } = useParams();
   const navigate = useNavigate();
+  const currentUser = useRequireLogin();
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState(null);
   const [sighting, setSighting] = useState(null);
@@ -29,6 +31,7 @@ export const LostFoundSightingDetailPage = () => {
   const decodedSighting = sightingUid ? decodeURIComponent(sightingUid) : "";
 
   useEffect(() => {
+    if (!currentUser) return;
     (async () => {
       try {
         setLoading(true);
@@ -55,7 +58,7 @@ export const LostFoundSightingDetailPage = () => {
         setLoading(false);
       }
     })();
-  }, [decodedUid, decodedSighting]);
+  }, [decodedUid, decodedSighting, currentUser]);
 
   const title = useMemo(() => {
     const n = report?.name || "Pet";

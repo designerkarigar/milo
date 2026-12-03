@@ -1,4 +1,4 @@
-import { apiClient, assertOk, unwrapFirst, unwrapList, unwrapRecord } from "../Api/apiClient";
+import { apiClient, assertOk, unwrapFirst, unwrapList, unwrapRecord, apiErrorMessage } from "../Api/apiClient";
 
 const toEventPayload = (data) => ({
   name: data.name,
@@ -28,7 +28,7 @@ export const getEvents = async (pageNo = 0, pageSize = 20) => {
     });
     return unwrapList(response);
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 
@@ -40,7 +40,7 @@ export const getEventByUID = async (eventUID) => {
     });
     return unwrapRecord(response);
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 
@@ -50,7 +50,7 @@ export const getEventById = async (eventId) => {
     const response = await apiClient.get(`/events/${encodeURIComponent(eventId)}`);
     return unwrapFirst(response);
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 
@@ -59,7 +59,7 @@ export const uploadEvent = async (data) => {
     const response = await apiClient.post("/events", toEventPayload(data));
     assertOk(response, "Could not create event.");
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 
@@ -68,7 +68,7 @@ export const updateEvent = async (data, eventId) => {
     const response = await apiClient.put(`/events/${encodeURIComponent(eventId)}`, toEventPayload(data));
     assertOk(response, "Could not update event.");
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };
 
@@ -77,6 +77,6 @@ export const deleteEvent = async (eventId) => {
     const response = await apiClient.delete(`/events/${encodeURIComponent(eventId)}`);
     assertOk(response, "Could not delete event.");
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

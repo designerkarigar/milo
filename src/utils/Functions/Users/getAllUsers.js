@@ -1,57 +1,35 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
+import { fetchCollectionPage } from "../Api/fetchCollectionPage";
+import { apiErrorMessage } from "../Api/apiClient";
 
-export const getAllUsers = async () => {
-  const idToken = localStorage.getItem("idToken");
-  const config = {
-    headers: {
-      token: idToken,
-    },
-  };
+const hasEntries = (value) => Array.isArray(value) && value.length > 0;
+
+const userTypeOf = (data) => {
+  const types = [];
+  if (hasEntries(data.vets)) types.push("Vet");
+  if (hasEntries(data.creches)) types.push("Creche");
+  if (hasEntries(data.ngo)) types.push("NGO");
+  if (hasEntries(data.activists)) types.push("Activist");
+  return types.length ? types.join(" ") : "User";
+};
+
+const toUserRow = (data) => ({
+  name: `${data.firstName || ""} ${data.lastName || ""}`.trim() || "N/A",
+  type: userTypeOf(data),
+  mobile: data.mobile || "N/A",
+  email: data.email || "N/A",
+  location: data.location?.city || "N/A",
+  uid: data.uid || data.userName || "N/A",
+  verified: data.verified?.toString() || "false",
+  userName: data.userName || "N/A",
+  crdt: data.crdt,
+});
+
+/** Admin: one page of user accounts (the admin's own on page 0), mapped for the grid. Users are keyed by userName. */
+export const getUsersPage = async (pageNo = 0, pageSize = 50) => {
   try {
-    const userInfo = await axios.get(
-      BaseUrl + "/user?useQueryFilter=true&pageSize=9999",
-      config
-    );
-    const mapdata = userInfo.data.response.record.map((data) => {
-      const firstName = data.firstName || "";
-      const lastName = data.lastName || "";
-      const fullname = `${firstName} ${lastName}`.trim() || "N/A";
-      
-      let type = "";
-      if (data.vets && Array.isArray(data.vets) && data.vets.length > 0) {
-        type = type + "Vet ";
-      }
-      if (data.creches && Array.isArray(data.creches) && data.creches.length > 0) {
-        type = type + "Creche ";
-      }
-      if (data.ngo && Array.isArray(data.ngo) && data.ngo.length > 0) {
-        type = type + "NGO ";
-      }
-      if (data.activists && Array.isArray(data.activists) && data.activists.length > 0) {
-        type = type + "Activist ";
-      }
-      if (!type) {
-        type = "User";
-      }
-
-      const location = data.location?.city || "N/A";
-
-      return {
-        name: fullname,
-        type: type.trim(),
-        mobile: data.mobile || "N/A",
-        email: data.email || "N/A",
-        location: location,
-        uid: data.uid || data.userName || "N/A",
-        verified: data.verified?.toString() || "false",
-        userName: data.userName || "N/A",
-        crdt: data.crdt,
-      };
-    });
-
-    return mapdata;
+    const { items, hasMore } = await fetchCollectionPage("/user", { pageNo, pageSize, keyOf: (record) => record?.userName || record?.uid });
+    return { items: items.map(toUserRow), hasMore };
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

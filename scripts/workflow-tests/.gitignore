@@ -1,0 +1,4 @@
+output/
+*token*.txt
+*credentials*.json
+qa-accounts*.json

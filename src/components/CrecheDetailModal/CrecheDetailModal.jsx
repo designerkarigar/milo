@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledCrecheDetailModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
+import EntityReviews from "../EntityReviews";
 
 const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -219,6 +220,12 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
                 </div>
               </div>
             )}
+
+            {creche.uid ? (
+              <div className="detail-section">
+                <EntityReviews serviceType="creches" serviceUID={creche.uid} onLoginRequired={onLoginRequired} />
+              </div>
+            ) : null}
 
             {/* Book Now Button */}
             <div className="detail-section">

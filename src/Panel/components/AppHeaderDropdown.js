@@ -15,8 +15,9 @@ import { _Logout } from "../../utils/Functions/Authentication/_Logout";
 import { loggedInUser } from "../../utils/Functions/Users/loggedInUser";
 import defaultAvatar from "../../images/Default_pfp.svg.png";
 
+// Reads return profilePhoto as a photo object ({ url, … }); older records stored a plain URL.
 const pickAvatarUrl = (user) =>
-  user?.profilePhoto ||
+  (typeof user?.profilePhoto === "string" ? user.profilePhoto : user?.profilePhoto?.url) ||
   user?.photos?.find((photo) => photo?.isProfile)?.url ||
   user?.photos?.[0]?.url ||
   defaultAvatar;
@@ -51,8 +52,14 @@ export const AppHeaderDropdown = () => {
   };
   return (
     <CDropdown variant="nav-item">
-      <CDropdownToggle placement="bottom-end" className="py-0" caret={false}>
-        <CAvatar src={pickAvatarUrl(userInfo)} size="md" />
+      {/* `custom` toggle: CoreUI's nav-item toggle is an <a href="#"> without a name; ours is a real, named button
+          (CoreUI adds the click handler, aria-expanded and ref). The avatar image is decorative. */}
+      <CDropdownToggle custom caret={false}>
+        <button type="button" className="nav-link py-0 border-0 bg-transparent" aria-label="Account menu" aria-haspopup="menu">
+          <CAvatar size="md">
+            <img className="avatar-img" src={pickAvatarUrl(userInfo)} alt="" />
+          </CAvatar>
+        </button>
       </CDropdownToggle>
       <CDropdownMenu className="pt-0" placement="bottom-end">
         {/* <CDropdownHeader className="bg-light fw-semibold py-2">
@@ -112,7 +119,7 @@ export const AppHeaderDropdown = () => {
           </CBadge>
         </CDropdownItem> */}
         <CDropdownDivider />
-        <CDropdownItem onClick={handleLogout}>
+        <CDropdownItem component="button" type="button" onClick={handleLogout}>
           <CIcon icon={cilLockLocked} className="me-2" />
           LogOut
         </CDropdownItem>

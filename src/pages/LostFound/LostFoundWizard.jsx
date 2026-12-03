@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import { PetLookupDatalists, PET_BREED_LIST_ID } from "../../components/PetLookupDatalists";
 import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
-import { useAuth } from "../../contexts/AuthContext";
+import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
 import { StyledLostFoundWizard } from "./lostFoundWizardStyled";
@@ -30,7 +31,7 @@ function emptyErrors() {
 export function LostFoundWizardPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { currentUser } = useAuth();
+  const currentUser = useRequireLogin();
   const cameraRef = useRef(null);
   const galleryRef = useRef(null);
 
@@ -48,8 +49,6 @@ export function LostFoundWizardPage() {
 
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState("");
-  /** Firebase URL after “Looks good — next!”; cleared when a new file is chosen. */
-  const [_uploadedImageUrl, setUploadedImageUrl] = useState("");
   const [photoUploading, setPhotoUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [aiError, setAiError] = useState("");
@@ -83,10 +82,6 @@ export function LostFoundWizardPage() {
   const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
-    if (!currentUser) navigate("/home");
-  }, [currentUser, navigate]);
-
-  useEffect(() => {
     const mode = String(searchParams.get("mode") || "").toLowerCase();
     if (mode === "lost") setReportKind("LOST");
     else if (mode === "found") setReportKind("FOUND");
@@ -116,7 +111,6 @@ export function LostFoundWizardPage() {
     if (!file) return;
     setUploadError("");
     setAiError("");
-    setUploadedImageUrl("");
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
     resetAiFormFields();
@@ -565,7 +559,8 @@ export function LostFoundWizardPage() {
               <span className="field-label">Breed</span>
               {renderFieldBadge("breed")}
             </span>
-            <input value={breed} onChange={(e) => setBreed(e.target.value)} placeholder="Mix? Mystery? Both valid." />
+            <input value={breed} onChange={(e) => setBreed(e.target.value)} placeholder="Mix? Mystery? Both valid." list={PET_BREED_LIST_ID} />
+            <PetLookupDatalists petType={petType} />
           </label>
           <label className="field">
             <span className="field-label">Name</span>

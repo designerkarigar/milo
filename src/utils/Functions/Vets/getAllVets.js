@@ -1,10 +1,11 @@
-import { fetchEntireCollection } from "../Api/fetchEntireCollection";
+import { fetchCollectionPage } from "../Api/fetchCollectionPage";
+import { apiErrorMessage } from "../Api/apiClient";
 
-/** Admin: every vet listing, any verification status, including the admin's own listings. */
-export const getAllVets = async () => {
+/** Admin: one page of vet listings (any verification status; the admin's own are on page 0). Returns { items, hasMore }. */
+export const getVetsPage = async (pageNo = 0, pageSize = 50) => {
   try {
-    return await fetchEntireCollection("/vets");
+    return await fetchCollectionPage("/vets", { pageNo, pageSize });
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

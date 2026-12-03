@@ -1,20 +1,23 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { toast } from "react-toastify";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { getPetById } from "../../utils/Functions/Pets/getPetById";
 import { FadeLoader } from "react-spinners";
 import { StyledPetProfile } from "./styledComponent";
 import defaultAvatar from "../../images/Default_pfp.svg.png";
-import {
-  adoptionFieldsForApi,
-  readAvailableForAdoption,
-} from "../../utils/Functions/Pets/petAdoptionField";
-import { updatePetRecord } from "../../utils/Functions/Pets/updatePetRecord";
+import { readAvailableForAdoption } from "../../utils/Functions/Pets/petAdoptionField";
+import { deletePet, isPetOwner, updatePetDetails } from "../../utils/Functions/Pets/petsApi";
+import { ReportUserButton } from "../../components/ReportUser/ReportUserButton";
+import { setMatchingDiscovery } from "../../utils/Functions/Match/matchApi";
+import { useAuth } from "../../contexts/AuthContext";
+import { LoginModal } from "../../components/LoginModal";
+import { PetLookupDatalists, PET_BREED_LIST_ID, PET_TYPE_LIST_ID } from "../../components/PetLookupDatalists";
 
 const DETAIL_FIELDS = [
-  { key: "petType", label: "Pet Type" },
-  { key: "breed", label: "Breed" },
+  { key: "petType", label: "Pet Type", listId: PET_TYPE_LIST_ID },
+  { key: "breed", label: "Breed", listId: PET_BREED_LIST_ID },
   { key: "breedCategory", label: "Category" },
   { key: "origin", label: "Origin" },
   { key: "avgMass", label: "Average Mass" },
@@ -28,12 +31,13 @@ const DetailRow = ({
   canEdit,
   onStartEdit,
   onChange,
+  listId,
 }) => (
   <div className="detail-row">
     <span>{label}</span>
     <div className="detail-row-right">
       {isEditing ? (
-        <input value={value || ""} onChange={onChange} className="detail-input" />
+        <input value={value || ""} onChange={onChange} className="detail-input" list={listId} aria-label={label} />
       ) : (
         <strong>{value || "—"}</strong>
       )}
@@ -82,11 +86,15 @@ export const PetProfilePage = () => {
   const { petId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const isReadOnly = !!location.state?.readOnly;
+  const { currentUser } = useAuth();
+  const [loginOpen, setLoginOpen] = useState(false);
   const [pet, setPet] = useState(null);
+  // Editable only by the owner; navigation state can force read-only (e.g. opened from matching).
+  const isReadOnly = !!location.state?.readOnly || !isPetOwner(pet);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [ownerBusy, setOwnerBusy] = useState("");
   const [editableFields, setEditableFields] = useState({});
   const [manualValues, setManualValues] = useState({
     name: "",
@@ -100,11 +108,12 @@ export const PetProfilePage = () => {
     availableForAdoption: false,
   });
 
-  useEffect(() => {
-    fetchPetDetails();
-  }, [petId]);
-
-  const fetchPetDetails = async () => {
+  const fetchPetDetails = useCallback(async () => {
+    if (!currentUser) {
+      // Pet profiles are only readable when signed in; shared / notification links show a sign-in prompt instead.
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const data = await getPetById(petId);
@@ -125,7 +134,11 @@ export const PetProfilePage = () => {
       console.error("Error fetching pet details:", error);
       setLoading(false);
     }
-  };
+  }, [petId, currentUser]);
+
+  useEffect(() => {
+    fetchPetDetails();
+  }, [fetchPetDetails]);
 
   const profileImage = useMemo(() => {
     if (!pet) return defaultAvatar;
@@ -143,39 +156,47 @@ export const PetProfilePage = () => {
     setSaveError("");
 
     try {
-      const payload = {
-        ...pet,
-        name: manualValues.name,
-        petType: manualValues.petType,
-        breed: manualValues.breed,
-        breedCategory: manualValues.breedCategory,
-        origin: manualValues.origin,
-        avgMass: manualValues.avgMass,
-        lifespan: manualValues.lifespan,
-        description: manualValues.description,
-        info: manualValues.description,
-        ...adoptionFieldsForApi(!!manualValues.availableForAdoption),
-      };
-
-      const response = await updatePetRecord(petId, payload);
-
-      const record = response?.data?.response?.record;
-      const savedPet = Array.isArray(record) ? record[0] : record;
-      const merged =
-        savedPet && typeof savedPet === "object"
-          ? { ...payload, ...savedPet }
-          : payload;
-
-      setPet((prev) => ({
-        ...prev,
-        ...merged,
-      }));
+      const values = { ...manualValues, info: manualValues.description };
+      const savedPet = await updatePetDetails(petId, values);
+      setPet((prev) => ({ ...prev, ...values, ...(savedPet && typeof savedPet === "object" ? savedPet : {}) }));
       setEditableFields({});
+      toast.success("Pet details saved.");
       navigate("/my-pets");
     } catch (error) {
-      setSaveError(String(error?.response?.data?.message || error?.message || error));
+      setSaveError(error.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const discoveryEnabled = pet?.matchingDiscoveryEnabled === true;
+
+  const toggleDiscovery = async () => {
+    const next = !discoveryEnabled;
+    setOwnerBusy("discovery");
+    try {
+      await setMatchingDiscovery(petId, next);
+      setPet((prev) => ({ ...prev, matchingDiscoveryEnabled: next }));
+      toast.success(next ? "Your pet now appears in matching." : "Your pet is hidden from matching.");
+    } catch (error) {
+      // "already have same preference" → our copy was stale; re-read the pet instead of erroring.
+      if (/same preference/i.test(error.message)) await fetchPetDetails();
+      else toast.error(error.message);
+    } finally {
+      setOwnerBusy("");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete ${manualValues.name || "this pet"}? This removes the profile and can't be undone.`)) return;
+    setOwnerBusy("delete");
+    try {
+      await deletePet(petId);
+      toast.success("Pet deleted.");
+      navigate("/my-pets", { replace: true });
+    } catch (error) {
+      toast.error(error.message);
+      setOwnerBusy("");
     }
   };
 
@@ -190,6 +211,27 @@ export const PetProfilePage = () => {
             <FadeLoader color="#f06a8a" />
           </div>
         </StyledPetProfile>
+        <Footer />
+      </>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <>
+        <div style={{ backgroundColor: "#0066ba" }}>
+          <Navbar />
+        </div>
+        <StyledPetProfile>
+          <div className="error-container">
+            <h1>Sign in to see this pet</h1>
+            <p>Pet profiles are visible to Milo members.</p>
+            <button type="button" onClick={() => setLoginOpen(true)} className="back-button">
+              Sign in
+            </button>
+          </div>
+        </StyledPetProfile>
+        <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
         <Footer />
       </>
     );
@@ -259,10 +301,12 @@ export const PetProfilePage = () => {
             </div>
 
             <div className="details-card">
+              {!isReadOnly ? <PetLookupDatalists petType={manualValues.petType} /> : null}
               {DETAIL_FIELDS.map((field) => (
                 <DetailRow
                   key={field.key}
                   label={field.label}
+                  listId={field.listId}
                   value={manualValues[field.key]}
                   isEditing={!isReadOnly && !!editableFields[field.key]}
                   canEdit={!isReadOnly}
@@ -287,6 +331,25 @@ export const PetProfilePage = () => {
                   setManualValues((prev) => ({ ...prev, availableForAdoption: nextValue }))
                 }
               />
+
+              <div className="detail-row">
+                <span>Show in matching</span>
+                <div className="detail-row-right">
+                  <strong>{discoveryEnabled ? "Yes" : "No"}</strong>
+                  {!isReadOnly ? (
+                    <button
+                      type="button"
+                      className="edit-btn"
+                      onClick={toggleDiscovery}
+                      disabled={Boolean(ownerBusy)}
+                      aria-label={discoveryEnabled ? "Hide from matching" : "Show in matching"}
+                      title={discoveryEnabled ? "Hide from matching" : "Show in matching"}
+                    >
+                      {ownerBusy === "discovery" ? "…" : discoveryEnabled ? "Hide" : "Show"}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -340,6 +403,18 @@ export const PetProfilePage = () => {
             >
               Back
             </button>
+            {!isReadOnly ? (
+              <button
+                type="button"
+                className="back-button delete-pet-btn"
+                style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+                onClick={handleDelete}
+                disabled={Boolean(ownerBusy) || saving}
+              >
+                {ownerBusy === "delete" ? "Deleting…" : "Delete pet"}
+              </button>
+            ) : null}
+            {!isPetOwner(pet) ? <ReportUserButton userName={pet?.userName} displayName="this pet's owner" className="back-button" label="Report owner" /> : null}
           </div>
         </div>
       </StyledPetProfile>

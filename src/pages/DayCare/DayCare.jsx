@@ -11,7 +11,7 @@ import { FadeLoader } from "react-spinners";
 import { SEO } from "../../components/SEO";
 import { useLocation } from "../../utils/hooks/useLocation";
 import { SearchBox } from "../../components/SearchBox";
-import { INDIAN_CITIES } from "../../utils/Constants/IndianCities";
+import { useCityList } from "../../utils/hooks/useCityList";
 
 export const DayCare = () => {
   const structuredData = {
@@ -35,6 +35,7 @@ export const DayCare = () => {
   const [hasTriedFallback, setHasTriedFallback] = useState(false);
   const [useLocationFilter, setUseLocationFilter] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const cityList = useCityList();
   const [cityFilter, setCityFilter] = useState(null);
   const pageSize = 20;
   
@@ -71,7 +72,7 @@ export const DayCare = () => {
       const shouldUseLocation = useLocationFilter && location.lat !== null && location.long !== null && !cityFilter;
       
       // Check if search query matches a city name (case-insensitive)
-      const isCitySearch = searchQuery && INDIAN_CITIES.some(
+      const isCitySearch = searchQuery && cityList.some(
         city => city.toLowerCase() === searchQuery.toLowerCase()
       );
       
@@ -131,7 +132,7 @@ export const DayCare = () => {
     setSearchQuery(query);
     
     // Check if query matches a city
-    const matchedCity = INDIAN_CITIES.find(
+    const matchedCity = cityList.find(
       city => city.toLowerCase() === query.toLowerCase()
     );
     
@@ -182,11 +183,11 @@ export const DayCare = () => {
         <div className="daycare-banner-con">
           <div className="shade"></div>
           <div className="daycare-banner-content">
-            <h1>
+            <h2>
               Discover the perfect daycare
               <br />
               for your furry friends
-            </h1>
+            </h2>
           </div>
           <div className="custom-shape-divider-bottom-1690829630">
             <svg

@@ -1,0 +1,42 @@
+.admin-data-table .adt-scroll {
+  overflow: auto;
+  border: 1px solid var(--cui-border-color, #d8dbe0);
+  border-radius: 6px;
+  background: var(--cui-body-bg, #fff);
+}
+
+.admin-data-table thead th,
+.admin-data-table thead td {
+  position: sticky;
+  background: var(--cui-tertiary-bg, #f3f4f7);
+  z-index: 1;
+}
+
+.admin-data-table thead tr:first-child th {
+  top: 0;
+  white-space: nowrap;
+}
+
+/* The filter row sits under the header row (≈ 33px tall). */
+.admin-data-table thead tr.adt-filters td {
+  top: 33px;
+  padding-top: 0;
+}
+
+.admin-data-table .adt-filters input {
+  min-height: 30px;
+}
+
+.admin-data-table tbody td {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.admin-data-table tr.adt-clickable {
+  cursor: pointer;
+}
+
+.admin-data-table tr.adt-clickable:focus-visible {
+  outline: 2px solid var(--cui-primary, #321fdb);
+  outline-offset: -2px;
+}

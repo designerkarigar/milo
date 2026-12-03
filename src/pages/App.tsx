@@ -15,8 +15,10 @@ import { Provider } from "react-redux";
 import store from "../Panel/store";
 import DashboardPage from "../Panel/pages/DashBoardPage";
 import { AuthProvider } from "../contexts/AuthContext";
+import { NotificationsProvider } from "../contexts/NotificationsContext";
 import HeartBalloons from "../components/HeartBalloons/index";
 import FloatingQuickActions from "../components/FloatingQuickActions/FloatingQuickActions";
+import RouteMeta from "../components/RouteMeta/RouteMeta";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -75,7 +77,9 @@ function App() {
       <Provider store={store}>
         <AuthProvider>
           <Router>
+            <NotificationsProvider>
             <ScrollToTop />
+            <RouteMeta />
             <HeartBalloonsWrapper />
             <FloatingQuickActionsWrapper />
             <Routes>
@@ -124,6 +128,7 @@ function App() {
               })}
             </Route>
           </Routes>
+            </NotificationsProvider>
         </Router>
         </AuthProvider>
       </Provider>

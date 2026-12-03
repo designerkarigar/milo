@@ -15,7 +15,8 @@ import { syncMiloProfileAfterFirebaseAuth } from "../../utils/Functions/Authenti
 import { StyledLoginModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
 
-const LoginModal = ({ isOpen, onClose }) => {
+/** `notice` (optional): why the popup opened, e.g. "Sign in to continue to My Pets". */
+const LoginModal = ({ isOpen, onClose, notice }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -389,12 +390,13 @@ const LoginModal = ({ isOpen, onClose }) => {
     <StyledLoginModal>
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-          <button className="close-button" onClick={onClose}>
+          <button type="button" className="close-button" onClick={onClose} aria-label="Close">
             <CloseIcon />
           </button>
 
           <div className="modal-header">
             <h2>{isLogin ? "Login" : "Sign Up"}</h2>
+            {notice ? <p className="login-notice" role="status">{notice}</p> : null}
             <p>
               {isLogin
                 ? "Welcome back! Please login to your account"
@@ -491,9 +493,10 @@ const LoginModal = ({ isOpen, onClose }) => {
                 {/* Phone Authentication */}
                 <form onSubmit={handlePhoneAuth} className="auth-form">
                   <div className="form-group">
-                    <label>Phone Number</label>
+                    <label htmlFor="login-phone">Phone Number</label>
                     <div className="phone-input-group">
                       <select
+                        aria-label="Country code"
                         value={countryCode}
                         onChange={(e) => setCountryCode(e.target.value)}
                         className="phone-code"
@@ -508,6 +511,7 @@ const LoginModal = ({ isOpen, onClose }) => {
                         <option value="86">+86 (CN)</option>
                       </select>
                       <input
+                        id="login-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
@@ -533,8 +537,9 @@ const LoginModal = ({ isOpen, onClose }) => {
 
                 <form onSubmit={handleEmailAuth} className="auth-form">
                   <div className="form-group">
-                    <label>Email</label>
+                    <label htmlFor="login-email">Email</label>
                     <input
+                      id="login-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -545,8 +550,9 @@ const LoginModal = ({ isOpen, onClose }) => {
                   </div>
 
                   <div className="form-group">
-                    <label>Password</label>
+                    <label htmlFor="login-password">Password</label>
                     <input
+                      id="login-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -575,6 +581,12 @@ const LoginModal = ({ isOpen, onClose }) => {
                     {loading ? "Please wait..." : isLogin ? "Login" : "Sign Up"}
                   </button>
                 </form>
+                {/* Required by Google because the reCAPTCHA badge is hidden site-wide (theme/styles.css). */}
+                <p className="recaptcha-notice">
+                  This site is protected by reCAPTCHA and the Google{" "}
+                  <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> and{" "}
+                  <a href="https://policies.google.com/terms" target="_blank" rel="noreferrer">Terms of Service</a> apply.
+                </p>
               </>
             ) : (
               <form onSubmit={handlePhoneVerification} className="auth-form">

@@ -1,12 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { PetLookupDatalists, PET_BREED_LIST_ID, PET_TYPE_LIST_ID } from "../../components/PetLookupDatalists";
 import { FadeLoader } from "react-spinners";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { useAuth } from "../../contexts/AuthContext";
+import { signInUrl } from "../../utils/Functions/Others/signInRedirect";
 import { toast } from "react-toastify";
 import { StyledLostFound } from "./styledComponent";
-import { fetchLostAndFoundBrowse } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import { fetchLostAndFoundBrowse, searchLostAndFoundReports } from "../../utils/Functions/LostFound/lostAndFoundApi";
+import {
+  MIN_SERVER_SEARCH_LENGTH,
+  matchesFreeTextSearch,
+  mergeSearchResults,
+} from "../../utils/Functions/LostFound/lostFoundSearch";
 import {
   getLostFoundStableId,
   getNormalizedLostFoundStatus,
@@ -14,7 +21,7 @@ import {
   pickReunionStory,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
 import defaultPhoto from "../../images/svgfiles/avatar-1.svg";
-import { LostFoundReportCard } from "./LostFoundSwipeDeck";
+import { LostFoundReportCard } from "./LostFoundReportCard";
 import { LostFoundContactReporterModal } from "./LostFoundContactReporterModal";
 import { LostFoundPetPhoto } from "./LostFoundPetPhoto";
 
@@ -81,26 +88,6 @@ function stableShuffleRecords(records) {
     .map(({ record }) => record);
 }
 
-function matchesFreeTextSearch(record, searchText) {
-  const needle = String(searchText || "").trim().toLowerCase();
-  if (!needle) return true;
-
-  return [
-    record?.name,
-    record?.petType,
-    record?.breed,
-    record?.color,
-    record?.gender,
-    record?.status,
-    record?.description,
-    record?.country,
-    record?.state,
-    record?.city,
-    record?.location?.country,
-    record?.location?.state,
-    record?.location?.city,
-  ].some((value) => String(value || "").toLowerCase().includes(needle));
-}
 
 function variantForReport(record) {
   const status = getNormalizedLostFoundStatus(record) || String(record?.status || "").trim().toUpperCase();
@@ -128,13 +115,18 @@ function useUserGeo() {
   return coords;
 }
 
+/** Public page: guests browse every report (without the reporter's contact details); actions ask them to sign in. */
 export const LostFoundPage = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const signedIn = Boolean(currentUser);
   const userCoords = useUserGeo();
+  /** Guests: sign in, then land on the report they were looking at. */
+  const askToSignIn = (reportId) => navigate(signInUrl(`/lost-found/${encodeURIComponent(reportId)}`));
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
+  const [hasMore, setHasMore] = useState(false);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
   const [searchText, setSearchText] = useState("");
@@ -144,40 +136,43 @@ export const LostFoundPage = () => {
   const [queryVersion, setQueryVersion] = useState(0);
   const [contactModalReport, setContactModalReport] = useState(null);
 
-  useEffect(() => {
-    if (!currentUser) {
-      navigate("/home");
-    }
-  }, [currentUser, navigate]);
-
   const loadReports = useCallback(
-    async (nextFilters, nextPageNo) => {
+    async (nextFilters, nextPageNo, nextSearchText) => {
       const { params, error } = buildLostFoundQueryParams(nextFilters, nextPageNo, userCoords);
       if (error) {
         toast.warning(error);
         setItems([]);
+        setHasMore(false);
         setLoading(false);
         return;
       }
 
+      const text = String(nextSearchText || "").trim();
+      // Server text search needs sign-in; guests rely on the page-level filter (matchesFreeTextSearch).
+      const useServerSearch = signedIn && text.length >= MIN_SERVER_SEARCH_LENGTH && nextPageNo === FIRST_PAGE_NO;
       try {
         setLoading(true);
-        const record = await fetchLostAndFoundBrowse(params);
-        setItems(normalizeLostFoundRecords(record));
+        const [page, hits] = await Promise.all([
+          fetchLostAndFoundBrowse(params, { signedIn }),
+          // Server search is best-effort: the page-level filter still works if it fails.
+          useServerSearch ? searchLostAndFoundReports({ query: text, status: nextFilters.status }).catch(() => []) : [],
+        ]);
+        setItems(normalizeLostFoundRecords(mergeSearchResults(page.items, hits)));
+        setHasMore(page.hasMore);
       } catch (error) {
         toast.error(String(error?.message || error));
         setItems([]);
+        setHasMore(false);
       } finally {
         setLoading(false);
       }
     },
-    [userCoords]
+    [userCoords, signedIn]
   );
 
   useEffect(() => {
-    if (!currentUser) return;
-    loadReports(appliedFilters, pageNo);
-  }, [appliedFilters, currentUser, loadReports, pageNo, queryVersion]);
+    loadReports(appliedFilters, pageNo, appliedSearchText);
+  }, [appliedFilters, appliedSearchText, loadReports, pageNo, queryVersion]);
 
   const { gridItems, reunitedSorted } = useMemo(() => {
     const requestedStatus = String(appliedFilters.status || "ALL").toUpperCase();
@@ -194,6 +189,7 @@ export const LostFoundPage = () => {
         reunitedRows.push(item);
         return;
       }
+      if (status === "RESOLVED") return; // closed by the owner — not an active report
       if (matchesFreeTextSearch(item, appliedSearchText)) activeRows.push(item);
     });
 
@@ -204,7 +200,8 @@ export const LostFoundPage = () => {
   }, [appliedFilters.status, appliedSearchText, items]);
 
   const hasAnyReports = items.length > 0;
-  const canGoNext = items.length >= PAGE_SIZE;
+  // From the community page only: own reports / search hits merged into page 0 don't count toward "full".
+  const canGoNext = hasMore;
 
   const handleFilterChange = (field, value) => {
     setFilters((current) => ({ ...current, [field]: value }));
@@ -328,7 +325,9 @@ export const LostFoundPage = () => {
                       value={filters.petType}
                       onChange={(event) => handleFilterChange("petType", event.target.value)}
                       placeholder="dog"
+                      list={PET_TYPE_LIST_ID}
                     />
+                    <PetLookupDatalists petType={filters.petType} />
                   </div>
                   <div className="filter-field">
                     <label htmlFor="lf-breed">Breed</label>
@@ -337,6 +336,7 @@ export const LostFoundPage = () => {
                       value={filters.breed}
                       onChange={(event) => handleFilterChange("breed", event.target.value)}
                       placeholder="golden"
+                      list={PET_BREED_LIST_ID}
                     />
                   </div>
                   <div className="filter-field">
@@ -401,9 +401,11 @@ export const LostFoundPage = () => {
               ) : null}
             </form>
             <div className="toolbar-actions compact">
-              <button type="button" className="outline" onClick={() => navigate("/lost-found/match-requests")}>
-                Requests for my found pets
-              </button>
+              {signedIn ? (
+                <button type="button" className="outline" onClick={() => navigate("/lost-found/match-requests")}>
+                  Requests for my found pets
+                </button>
+              ) : null}
               <button type="button" className="outline" onClick={() => navigate("/lost-found/report?mode=lost")}>
                 Report lost pet
               </button>
@@ -438,9 +440,12 @@ export const LostFoundPage = () => {
                               onViewDetails={(rowId) => navigate(`/lost-found/${encodeURIComponent(rowId)}`)}
                               onReportSighting={(rowId) => navigate(`/lost-found/${encodeURIComponent(rowId)}/sighting`)}
                               onNotifyNoId={() => toast.info("This report has no id yet.")}
-                              onContactReporter={(report) => setContactModalReport(report)}
+                              // Contacting a reporter needs sign-in, whatever the record holds.
+                              onContactReporter={(report) => (signedIn ? setContactModalReport(report) : askToSignIn(id))}
                               onNotifyNoContact={() =>
-                                toast.info("This reporter has not shared contact details (or none are visible).")
+                                signedIn
+                                  ? toast.info("This reporter has not shared contact details (or none are visible).")
+                                  : askToSignIn(id)
                               }
                             />
                           </div>

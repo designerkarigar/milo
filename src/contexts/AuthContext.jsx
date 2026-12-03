@@ -5,7 +5,10 @@ import {
 } from "firebase/auth";
 import { auth } from "../firebase";
 import { _Logout } from "../utils/Functions/Authentication/_Logout";
-import { registerBrowserFcmToken } from "../utils/Functions/Notifications/browserFcmRegistration";
+import {
+  registerBrowserFcmToken,
+  unregisterBrowserFcmToken,
+} from "../utils/Functions/Notifications/browserFcmRegistration";
 
 const AuthContext = createContext({});
 
@@ -47,6 +50,11 @@ export const AuthProvider = ({ children }) => {
   }, [currentUser, didRegisterFcm]);
 
   const signOut = async () => {
+    // Stop pushes to this browser first, while the auth token is still valid. Never blocks sign-out.
+    await unregisterBrowserFcmToken().catch((error) => {
+      console.error("Device unregister failed:", error);
+    });
+
     const [firebaseResult, cognitoResult] = await Promise.allSettled([
       firebaseSignOut(auth),
       _Logout(),

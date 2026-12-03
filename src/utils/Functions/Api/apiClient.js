@@ -54,6 +54,13 @@ export const assertOk = (response, fallbackMessage = "Request failed.") => {
   return response;
 };
 
+/**
+ * True when API Gateway has no resource for the called path: it answers 403 "Missing Authentication Token"
+ * (on dev several backend routes aren't deployed to the gateway yet).
+ */
+export const isMissingGatewayRoute = (error) =>
+  error?.response?.status === 403 && /missing authentication token/i.test(String(error?.response?.data?.message || ""));
+
 /** Human-readable message from an axios error or a thrown Error. */
 export const apiErrorMessage = (error, fallback = "Something went wrong.") =>
   error?.response?.data?.response?.message ||

@@ -14,6 +14,7 @@ import { toolbar } from "../../utils/Constants/QuillFormats/toolBarOptions";
 import Quill from "quill";
 import "quill/dist/quill.snow.css";
 import { uploadImage } from "../../utils/Functions/Others/uploadImage";
+import { labelQuillToolbar } from "../../utils/Functions/Others/labelQuillToolbar";
 
 function decodeBase64Html(base64Text) {
   if (!base64Text || typeof base64Text !== "string") return "";
@@ -59,14 +60,16 @@ export const PortalView = () => {
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const id = searchParams.get("id");
-  const [value, setValue] = useState("loading ...");
   const [blogTitle, setBlogTitle] = useState("");
 
   const quillRef = useRef(null);
+  const quillInstanceRef = useRef(null);
   const isReplacingImageRef = useRef(false);
   const pendingUploadsRef = useRef(new Set());
 
+  // Create the editor once (a second Quill on the same node would duplicate the toolbar).
   useEffect(() => {
+    if (quillInstanceRef.current) return;
     const quill = new Quill(quillRef.current, {
       modules: {
         toolbar: toolbar,
@@ -132,33 +135,45 @@ export const PortalView = () => {
         }
       }
     });
-
-    if (id === "0") {
-      setValue("");
-    } else {
-      const getData = async () => {
-        try {
-          const data = await getBlogByID(id);
-          setBlogTitle(data?.title || "");
-          const photo =
-            data?.photos?.find((item) => item?.type === "content") ||
-            data?.photos?.[0];
-          const inlineHtml =
-            decodeBase64Html(data?.content) || decodeBase64Html(photo?.image);
-          if (!inlineHtml && !photo?.url) {
-            throw new Error("Blog content file is missing");
-          }
-          const content = inlineHtml || (await fetchContent(photo.url));
-          setValue(content);
-          quill.setContents(quill.clipboard.convert(content));
-        } catch (err) {
-          alert(err);
-          navigate("/dashboard/portal");
-        }
-      };
-      getData();
-    }
+    labelQuillToolbar(quill.getModule("toolbar")?.container);
+    quillInstanceRef.current = quill;
   }, []);
+
+  // Load the blog being edited ("0" = new blog → empty editor).
+  useEffect(() => {
+    const quill = quillInstanceRef.current;
+    if (!quill) return undefined;
+    let active = true;
+    if (id === "0") {
+      setBlogTitle("");
+      quill.setContents([]);
+      return undefined;
+    }
+    (async () => {
+      try {
+        const data = await getBlogByID(id);
+        if (!active) return;
+        setBlogTitle(data?.title || "");
+        const photo =
+          data?.photos?.find((item) => item?.type === "content") ||
+          data?.photos?.[0];
+        const inlineHtml =
+          decodeBase64Html(data?.content) || decodeBase64Html(photo?.image);
+        if (!inlineHtml && !photo?.url) {
+          throw new Error("Blog content file is missing");
+        }
+        const content = inlineHtml || (await fetchContent(photo.url));
+        if (active) quill.setContents(quill.clipboard.convert(content));
+      } catch (err) {
+        if (!active) return;
+        alert(err);
+        navigate("/dashboard/portal");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id, navigate]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -205,7 +220,11 @@ export const PortalView = () => {
   return (
     <>
       <StyledPortal>
+        <label htmlFor="blog-title" className="visually-hidden">
+          Blog title
+        </label>
         <input
+          id="blog-title"
           type="text"
           placeholder="Enter blog title"
           value={blogTitle}

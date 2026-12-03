@@ -195,7 +195,7 @@ export const StyledBlog = styled.div`
     }
 
     .blog-card-date {
-      font-size: 8px;
+      font-size: 12px;
       text-align: right;
       margin-bottom: 0;
       padding: 10px 0px;

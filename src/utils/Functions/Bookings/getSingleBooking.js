@@ -1,5 +1,6 @@
 import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
+import { apiErrorMessage } from "../Api/apiClient";
 
 export const getSingleBookings = async (serviceType, UID) => {
   const idToken = localStorage.getItem("idToken");
@@ -16,6 +17,6 @@ export const getSingleBookings = async (serviceType, UID) => {
     );
     return bookings.data.response.record[0];
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

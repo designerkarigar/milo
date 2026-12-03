@@ -40,7 +40,7 @@ export const StyledFeatures = styled.div`
   .feature:nth-child(3) {
     margin: -70px 0px;
     .feature-text {
-      h1 {
+      h2 {
         text-align: right;
       }
       p {
@@ -53,7 +53,7 @@ export const StyledFeatures = styled.div`
     width: 40%;
     font-family: Quicksand;
 
-    h1 {
+    h2 {
       color: #f1c21b;
       font-size: 3.5rem;
       text-align: left;
@@ -92,7 +92,7 @@ export const StyledFeatures = styled.div`
       justify-content: space-evenly;
     }
     .feature-text {
-      h1 {
+      h2 {
         font-size: 2rem;
       }
 
@@ -103,17 +103,21 @@ export const StyledFeatures = styled.div`
     }
   }
 
+  /* The middle row's -70px overlap (staggered look) collides with the neighbouring images below ~1200px —
+     the "Daycare & Boarding" heading slid under the vet photo. */
+  @media (max-width: 1200px) {
+    .feature:nth-child(3) {
+      margin: 0;
+    }
+  }
+
   @media (max-width: 800px) {
     .feature {
       width: 100%;
       justify-content: space-evenly;
     }
-
-    .feature:nth-child(3) {
-      margin: 0;
-    }
     .feature-text {
-      h1 {
+      h2 {
         font-size: 2rem;
       }
       p {
@@ -140,7 +144,7 @@ export const StyledFeatures = styled.div`
       margin-right: 20px;
       width: 80%;
 
-      h1 {
+      h2 {
         font-size: 2rem;
         text-align: right;
       }
@@ -155,7 +159,7 @@ export const StyledFeatures = styled.div`
         order: 2;
         align-self: flex-start;
         margin-left: 20px;
-        h1,
+        h2,
         p {
           text-align: left;
         }
@@ -172,7 +176,7 @@ export const StyledFeatures = styled.div`
       margin-right: 20px;
       width: 90%;
 
-      h1 {
+      h2 {
         font-size: 1.5rem;
         text-align: right;
       }

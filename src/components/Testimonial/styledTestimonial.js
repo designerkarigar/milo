@@ -36,19 +36,19 @@ export const StyledTestimonial = styled.div`
     z-index: 2;
   }
 
-  .test-heading h1 {
+  .test-heading h2 {
     font-family: Quicksand;
     text-align: center;
     font-size: 3rem;
     z-index: 2;
   }
 
+  /* Fluid: the fixed min-widths (1110 / 795 / 623px) were wider than the screen at some sizes and got clipped. */
   .test-logo-con {
     display: flex;
     flex-direction: row;
     align-items: baseline;
-    width: 70%;
-    min-width: 1110px;
+    width: min(1110px, 90%);
     justify-content: space-evenly;
     margin: 40px 0px;
     z-index: 2;
@@ -72,8 +72,11 @@ export const StyledTestimonial = styled.div`
     z-index: 2;
   }
 
-  .test-logo img {
+  .test-logo img,
+  .test-logo .test-icon {
     width: 100px;
+    height: 100px;
+    color: white;
     z-index: 3;
   }
 
@@ -167,9 +170,12 @@ export const StyledTestimonial = styled.div`
   }
 
   @media (max-width: 1000px) {
-    .test-logo-con {
-      width: 80%;
-      min-width: 795px;
+    .logo-heading-numeric {
+      font-size: 2rem;
+    }
+
+    .logo-heading {
+      font-size: 1.3rem;
     }
 
     .test-text-con {
@@ -178,14 +184,6 @@ export const StyledTestimonial = styled.div`
   }
 
   @media (max-width: 700px) {
-    .test-logo-con {
-      width: 90%;
-      min-width: 623px;
-    }
-
-    .test-text-con {
-    }
-
     .test-heading {
       width: 90%;
     }
@@ -234,11 +232,12 @@ export const StyledTestimonial = styled.div`
       font-size: 1rem;
     }
 
-    .test-logo img {
+    .test-logo img,
+    .test-logo .test-icon {
       display: none;
     }
 
-    .test-heading h1 {
+    .test-heading h2 {
       font-size: 2rem;
     }
   }

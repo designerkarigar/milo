@@ -2,9 +2,26 @@ import HomePage from "./pages/Home/index";
 import BlogView from "./pages/BlogView/index";
 import Blog from "./pages/Blog/index";
 import MatchMaking from "./pages/Match-Making/index";
+import MatchRequestsPage from "./pages/Match-Making/MatchRequests";
+import NotificationsPage from "./pages/Notifications/index";
+import NotificationOpenPage from "./pages/Notifications/NotificationOpen";
+import ProfilePage from "./pages/Profile/index";
+import FavouritesPage from "./pages/Favourites/index";
+import PlacesPage from "./pages/Places/index";
+import ServicesDirectoryPage from "./pages/Directory/ServicesDirectory";
+import NgoDirectoryPage from "./pages/Directory/NgoDirectory";
+import ActivistsDirectoryPage from "./pages/Directory/ActivistsDirectory";
+import AdoptPage from "./pages/Adoption/Adopt";
+import AdoptionRequestsPage from "./pages/Adoption/AdoptionRequests";
+import SearchPage from "./pages/Search/Search";
+import ListBusinessPage from "./pages/Listings/ListBusiness";
+import MyListingsPage from "./pages/Listings/MyListings";
+import ProviderBookingsPage from "./pages/ProviderBookings/ProviderBookings";
+import CatalogManagerPage from "./pages/Listings/CatalogManager";
+import CommunityPage from "./pages/Community/Community";
 import VetsPage from "./pages/Vets/index";
 import DayCare from "./pages/DayCare/index";
-import MarketPlace from "./pages/MarketPlace/index";
+import MarketPlace from "./pages/Market/Marketplace";
 import PrivacyPolicy from "./pages/PrivacyPolicy/index";
 import NoInternetPage from "./pages/SinglePages/NoInternetPage";
 import Terms from "./pages/Terms/index";
@@ -27,10 +44,8 @@ import MyBookingsPage from "./pages/MyBookings/index";
 import BookingCheckoutPage from "./pages/BookingCheckout/index";
 import VetBookingCheckoutPage from "./pages/VetBookingCheckout/index";
 import PanelLogin from "./Panel/pages/Login";
-import Register from "./Panel/pages/Register";
 import Dashboard from "./Panel/pages/Dashboard";
 import MasterTable from "./Panel/pages/MasterTable";
-import DetailTable from "./Panel/pages/BookingTable";
 import AllBookings from "./Panel/pages/AllBookings";
 import EventView from "./pages/SinglePages/EventView";
 import PortalEvents from "./pages/Portal/PortalEvents";
@@ -38,6 +53,17 @@ import ManageUser from "./Panel/pages/ManageUser";
 import BookingTable from "./Panel/pages/BookingTable";
 import AllBookingsTable from "./Panel/pages/AllBookingsTable";
 import DetailPage from "./Panel/pages/DetailPage";
+import ZealModeration from "./Panel/pages/ZealModeration";
+import ReportsQueue from "./Panel/pages/ReportsQueue";
+import Oversight from "./Panel/pages/Oversight";
+import BroadcastConsole from "./Panel/pages/BroadcastConsole";
+import DirectoryAdmin from "./Panel/pages/DirectoryAdmin";
+import SupportView from "./Panel/pages/SupportView";
+import AgentQueue from "./Panel/pages/PetServices/AgentQueue";
+import RegistrationDetail from "./Panel/pages/PetServices/RegistrationDetail";
+import ApplicationDetail from "./Panel/pages/PetServices/ApplicationDetail";
+import AppointmentsDesk from "./Panel/pages/PetServices/AppointmentsDesk";
+import PetServicesSettings from "./Panel/pages/PetServices/PetServicesSettings";
 
 export const routesConfig = [
   {
@@ -59,6 +85,74 @@ export const routesConfig = [
   {
     path: "/match-making",
     Component: MatchMaking,
+  },
+  {
+    path: "/match-making/requests",
+    Component: MatchRequestsPage,
+  },
+  {
+    path: "/notifications",
+    Component: NotificationsPage,
+  },
+  {
+    path: "/notifications/open",
+    Component: NotificationOpenPage,
+  },
+  {
+    path: "/profile",
+    Component: ProfilePage,
+  },
+  {
+    path: "/favourites",
+    Component: FavouritesPage,
+  },
+  {
+    path: "/places",
+    Component: PlacesPage,
+  },
+  {
+    path: "/pet-services",
+    Component: ServicesDirectoryPage,
+  },
+  {
+    path: "/ngos",
+    Component: NgoDirectoryPage,
+  },
+  {
+    path: "/activists",
+    Component: ActivistsDirectoryPage,
+  },
+  {
+    path: "/adopt",
+    Component: AdoptPage,
+  },
+  {
+    path: "/adoption-requests",
+    Component: AdoptionRequestsPage,
+  },
+  {
+    path: "/search",
+    Component: SearchPage,
+  },
+  {
+    path: "/list-your-business",
+    Component: ListBusinessPage,
+  },
+  {
+    path: "/my-listings",
+    Component: MyListingsPage,
+  },
+  {
+    path: "/provider-bookings",
+    Component: ProviderBookingsPage,
+  },
+  {
+    path: "/my-listings/catalog/:marketId",
+    Component: CatalogManagerPage,
+  },
+  {
+    path: "/community",
+    Component: CommunityPage,
   },
   {
     path: "/vets",
@@ -148,10 +242,6 @@ export const routesConfig = [
     path: "/vet-booking-checkout",
     Component: VetBookingCheckoutPage,
   },
-  {
-    path: "register",
-    Component: Register,
-  },
 ];
 
 export const ProtectedRoutesConfig = [
@@ -217,6 +307,24 @@ export const dashboardRoutesConfig = [
     },
   },
   {
+    path: "/dashboard/places-review",
+    Component: () => {
+      return <MasterTable type="placesPending" />;
+    },
+  },
+  {
+    path: "/dashboard/all-activists",
+    Component: () => {
+      return <DirectoryAdmin type="activists" />;
+    },
+  },
+  {
+    path: "/dashboard/all-shops",
+    Component: () => {
+      return <DirectoryAdmin type="market" />;
+    },
+  },
+  {
     path: "/dashboard/all-user",
     Component: () => {
       return <MasterTable type="users" />;
@@ -225,6 +333,47 @@ export const dashboardRoutesConfig = [
   {
     path: "/dashboard/BookingTable",
     Component: BookingTable,
+  },
+  {
+    path: "/dashboard/community",
+    Component: ZealModeration,
+  },
+  {
+    path: "/dashboard/reports",
+    Component: ReportsQueue,
+  },
+  {
+    path: "/dashboard/oversight",
+    Component: Oversight,
+  },
+  {
+    path: "/dashboard/broadcast",
+    Component: BroadcastConsole,
+  },
+  {
+    path: "/dashboard/support-view",
+    Component: SupportView,
+  },
+  // Pet registration + insurance (agents and admins; setup is admin-only).
+  {
+    path: "/dashboard/pet-services/queue",
+    Component: AgentQueue,
+  },
+  {
+    path: "/dashboard/pet-services/registration",
+    Component: RegistrationDetail,
+  },
+  {
+    path: "/dashboard/pet-services/application",
+    Component: ApplicationDetail,
+  },
+  {
+    path: "/dashboard/pet-services/appointments",
+    Component: AppointmentsDesk,
+  },
+  {
+    path: "/dashboard/pet-services/settings",
+    Component: PetServicesSettings,
   },
   {
     path: "/dashboard/all-bookings",

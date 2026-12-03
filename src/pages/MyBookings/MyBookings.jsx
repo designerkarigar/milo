@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import NewNavbar from "../../components/Navbar";
 import NewFooter from "../../components/Footer";
 import { getBookings } from "../../utils/Functions/Bookings/getBookings";
+import { canCustomerCancel, cancelMyBooking } from "../../utils/Functions/Bookings/bookingSelfService";
 import { FadeLoader } from "react-spinners";
 import { StyledMyBookings } from "./styledComponent";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -16,7 +17,24 @@ export const MyBookingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const [cancellingUid, setCancellingUid] = useState(null);
+  const [cancelError, setCancelError] = useState({});
   const pageSize = 20;
+
+  // Customers can only cancel (no edit / reschedule) — to change a booking, cancel it and book again.
+  const handleCancel = async (booking) => {
+    if (!window.confirm("Cancel this booking? To change the date or details, cancel and book again.")) return;
+    setCancellingUid(booking.uid);
+    setCancelError((prev) => ({ ...prev, [booking.uid]: null }));
+    try {
+      await cancelMyBooking(booking.uid);
+      setBookings((prev) => prev.map((b) => (b.uid === booking.uid ? { ...b, bookingStatus: "CANCELED" } : b)));
+    } catch (err) {
+      setCancelError((prev) => ({ ...prev, [booking.uid]: err.message || "Could not cancel the booking." }));
+    } finally {
+      setCancellingUid(null);
+    }
+  };
 
   useEffect(() => {
     // Redirect to home if not logged in
@@ -30,9 +48,9 @@ export const MyBookingsPage = () => {
   const fetchBookings = async (pageNo) => {
     try {
       setLoading(true);
-      const data = await getBookings(pageNo, pageSize);
-      setBookings(data);
-      setHasMore(data.length === pageSize);
+      const { items, hasMore: more } = await getBookings(pageNo, pageSize);
+      setBookings(items);
+      setHasMore(more);
       setLoading(false);
     } catch (error) {
       console.error("Error fetching bookings:", error);
@@ -75,6 +93,8 @@ export const MyBookingsPage = () => {
         return booking.crecheName || "Daycare Service";
       case "ngo":
         return booking.ngoName || "NGO Service";
+      case "services":
+        return [booking.providerName, booking.serviceCategory].filter(Boolean).join(" · ") || "Pet service";
       default:
         return "Service";
     }
@@ -99,7 +119,9 @@ export const MyBookingsPage = () => {
         return "#0066ba";
       case "CONFIRMED":
         return "#4caf50";
+      case "CANCELED":
       case "CANCELLED":
+      case "REJECTED":
         return "#f44336";
       case "COMPLETED":
         return "#9e9e9e";
@@ -148,6 +170,7 @@ export const MyBookingsPage = () => {
                         <div className="service-info">
                           <h3 className="service-name">{getServiceName(booking)}</h3>
                           <span className="service-type">{booking.serviceType?.toUpperCase() || "SERVICE"}</span>
+                          {booking.verified === true ? <span className="booking-verified">✓ Verified by Milo</span> : null}
                         </div>
                         <div className="booking-status" style={{ backgroundColor: getStatusColor(booking.bookingStatus) }}>
                           {booking.bookingStatus || "CREATED"}
@@ -193,6 +216,22 @@ export const MyBookingsPage = () => {
                         <div className="booking-remark">
                           <strong>Remark:</strong> {booking.remark}
                         </div>
+                      )}
+
+                      {canCustomerCancel(booking) && (
+                        <div className="booking-actions">
+                          <button
+                            type="button"
+                            className="cancel-booking-btn"
+                            onClick={() => handleCancel(booking)}
+                            disabled={cancellingUid === booking.uid}
+                          >
+                            {cancellingUid === booking.uid ? "Cancelling…" : "Cancel booking"}
+                          </button>
+                        </div>
+                      )}
+                      {cancelError[booking.uid] && (
+                        <p className="booking-cancel-error" role="alert">{cancelError[booking.uid]}</p>
                       )}
                     </div>
                   ))}

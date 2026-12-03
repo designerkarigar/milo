@@ -15,7 +15,7 @@ export const Banner = () => {
         <div className="banner-content">
           <div className="heading">
             <h1>Connect With Pet Care for Every Companion</h1>
-            <h1 className="heading-second-line">From Dogs & Cats to Birds, Fish & Farm Friends</h1>
+            <h2 className="heading-second-line">From Dogs & Cats to Birds, Fish & Farm Friends</h2>
           </div>
           <p>
             Find trusted vets, sitters, grooming and services for all pets — whether furry, feathered, or scaled.

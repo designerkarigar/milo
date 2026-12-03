@@ -1,4 +1,4 @@
-import { apiClient, unwrapList } from "../Api/apiClient";
+import { apiClient, unwrapList, apiErrorMessage } from "../Api/apiClient";
 
 /** The signed-in user's pets (backend scopes the list to the caller). */
 export const getPets = async () => {
@@ -6,6 +6,6 @@ export const getPets = async () => {
     const response = await apiClient.get("/pets", { params: { useQueryFilter: false } });
     return unwrapList(response);
   } catch (err) {
-    throw new Error(err);
+    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
   }
 };

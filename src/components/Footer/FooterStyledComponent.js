@@ -82,7 +82,7 @@ export const StyledFooter = styled.div`
   .heading-con {
     animation: none !important;
     
-    h1 {
+    h2 {
       color: white;
       font-size: 3rem;
       animation: none !important;
@@ -262,7 +262,7 @@ export const StyledFooter = styled.div`
       padding: 0px 15px;
     }
     .heading-con {
-      h1 {
+      h2 {
         font-size: 2rem;
       }
 

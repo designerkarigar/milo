@@ -7,7 +7,10 @@ import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import CloseIcon from "@mui/icons-material/Close";
 import { LoginModal } from "../LoginModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { loggedInUser } from "../../utils/Functions/Users/loggedInUser";
+import NotificationBell from "../NotificationBell";
+import { auth } from "../../firebase";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { NEXT_PARAM, SIGNIN_PARAM, describeNextPath, safeNextPath } from "../../utils/Functions/Others/signInRedirect";
 
 export const Navbar = () => {
   const header = useRef(null);
@@ -16,11 +19,32 @@ export const Navbar = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isResProfileMenuOpen, setIsResProfileMenuOpen] = useState(false);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [profileDetails, setProfileDetails] = useState(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState("");
   const { currentUser, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const signInRequested = searchParams.get(SIGNIN_PARAM) === "1";
+  const nextPath = safeNextPath(searchParams.get(NEXT_PARAM));
+
+  // A login-only page sent a guest here (useRequireLogin): open the login popup…
+  useEffect(() => {
+    if (signInRequested && !currentUser) setIsLoginModalOpen(true);
+  }, [signInRequested, currentUser]);
+
+  // …and once signed in (any method), go back to the page they wanted.
+  useEffect(() => {
+    if (currentUser && signInRequested) {
+      setIsLoginModalOpen(false);
+      if (nextPath) navigate(nextPath, { replace: true });
+      else setSearchParams({}, { replace: true });
+    }
+  }, [currentUser, signInRequested, nextPath, navigate, setSearchParams]);
+
+  const closeLoginModal = () => {
+    setIsLoginModalOpen(false);
+    // The popup also closes itself right after a successful sign-in, before AuthContext has the user: keep the
+    // return path then (Firebase already has the user); clear it only when the guest dismisses the popup.
+    if (signInRequested && !auth.currentUser) setSearchParams({}, { replace: true });
+  };
 
   useEffect(() => {
     let lastScroll = window.scrollY;
@@ -53,31 +77,10 @@ export const Navbar = () => {
       await signOut();
       setIsUserMenuOpen(false);
       setIsResProfileMenuOpen(false);
-      setIsProfileModalOpen(false);
-      setProfileDetails(null);
       floatNavRemove();
       window.location.href = "/home";
     } catch (error) {
       console.error("Error signing out:", error);
-    }
-  };
-
-  const handleMyProfileClick = async () => {
-    setIsUserMenuOpen(false);
-    setIsResProfileMenuOpen(false);
-    floatNavRemove();
-    setIsProfileModalOpen(true);
-    setIsProfileLoading(true);
-    setProfileError("");
-
-    try {
-      const userDetails = await loggedInUser();
-      setProfileDetails(userDetails);
-    } catch (error) {
-      console.error("Error fetching profile:", error);
-      setProfileError("Unable to load profile details. Please try again.");
-    } finally {
-      setIsProfileLoading(false);
     }
   };
 
@@ -88,19 +91,6 @@ export const Navbar = () => {
     "User";
 
   const avatarInitial = String(profileName).trim().charAt(0).toUpperCase() || "U";
-  const profilePhoto =
-    profileDetails?.photos?.find((photo) => photo.isProfile)?.url ||
-    profileDetails?.photos?.[0]?.url;
-  const profileFullName = [profileDetails?.firstName, profileDetails?.lastName]
-    .filter(Boolean)
-    .join(" ");
-  const profileLocation = [
-    profileDetails?.location?.city,
-    profileDetails?.location?.state,
-    profileDetails?.location?.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {
@@ -140,23 +130,49 @@ export const Navbar = () => {
                   <FontAwesomeIcon icon={faCaretDown} />
                 </span>
                 <ul className="drop-down">
-                  <a href="marketplace" className="drop-list-item">
+                  <a href="/marketplace" className="drop-list-item">
                     MarketsPlace
                   </a>
-                  <a href="match-making" className="drop-list-item">
+                  <a href="/match-making" className="drop-list-item">
                     MatchMaking
                   </a>
                   <a href="/vets" className="drop-list-item">
                     Vets
                   </a>
-                  <a href="daycare" className="drop-list-item">
+                  <a href="/daycare" className="drop-list-item">
                     DayCare
+                  </a>
+                  <a href="/places" className="drop-list-item">
+                    Pet-friendly Places
+                  </a>
+                  <a href="/pet-services" className="drop-list-item">
+                    Groomers, Walkers & Trainers
+                  </a>
+                  <a href="/ngos" className="drop-list-item">
+                    NGOs
+                  </a>
+                  <a href="/activists" className="drop-list-item">
+                    Rescue Activists
+                  </a>
+                  <a href="/adopt" className="drop-list-item">
+                    Adopt a Pet
                   </a>
                 </ul>
               </li>
               <a href="/blogs" className="list-item underline">
                 Blogs
               </a>
+              {currentUser ? (
+                <a href="/community" className="list-item underline">
+                  Community
+                </a>
+              ) : null}
+              {currentUser ? (
+                <a href="/search" className="list-item underline">
+                  Search
+                </a>
+              ) : null}
+              {currentUser ? <NotificationBell /> : null}
               {currentUser ? (
                 <div className="user-avatar-container" ref={userMenuRef}>
                   <button
@@ -169,18 +185,20 @@ export const Navbar = () => {
                   </button>
                   {isUserMenuOpen && (
                     <div className="user-menu">
-                      <button
-                        type="button"
-                        onClick={handleMyProfileClick}
-                        className="user-menu-item"
-                      >
+                      <a href="/profile" className="user-menu-item">
                         My Profile
-                      </button>
+                      </a>
                       <a href="/my-pets" className="user-menu-item">
                         My Pets
                       </a>
                       <a href="/my-bookings" className="user-menu-item">
                         My Bookings
+                      </a>
+                      <a href="/favourites" className="user-menu-item">
+                        My Favourites
+                      </a>
+                      <a href="/my-listings" className="user-menu-item">
+                        My Listings
                       </a>
                       <button
                         type="button"
@@ -223,13 +241,13 @@ export const Navbar = () => {
                 &lt;-
               </button>
               <ul className="res-list">
-                <button
-                  type="button"
-                  onClick={handleMyProfileClick}
-                  className="res-list-item res-list-item-btn"
+                <a
+                  href="/profile"
+                  className="res-list-item"
+                  onClick={floatNavRemove}
                 >
                   My Profile
-                </button>
+                </a>
                 <a
                   href="/my-pets"
                   className="res-list-item"
@@ -243,6 +261,20 @@ export const Navbar = () => {
                   onClick={floatNavRemove}
                 >
                   My Bookings
+                </a>
+                <a
+                  href="/favourites"
+                  className="res-list-item"
+                  onClick={floatNavRemove}
+                >
+                  My Favourites
+                </a>
+                <a
+                  href="/my-listings"
+                  className="res-list-item"
+                  onClick={floatNavRemove}
+                >
+                  My Listings
                 </a>
                 <button
                   type="button"
@@ -265,11 +297,22 @@ export const Navbar = () => {
                   <span className="res-profile-avatar">{avatarInitial}</span>
                 </button>
               ) : null}
+              {currentUser ? <NotificationBell variant="light" onClick={floatNavRemove} /> : null}
 
               <ul className="res-list">
                 <a className="res-list-item" href="/home">
                   Home
                 </a>
+                {currentUser ? (
+                  <a className="res-list-item" href="/community">
+                    Community
+                  </a>
+                ) : null}
+                {currentUser ? (
+                  <a className="res-list-item" href="/search">
+                    Search
+                  </a>
+                ) : null}
                 <a className="res-list-item" href="/lost-found">
                   Lost & Found
                 </a>
@@ -280,7 +323,7 @@ export const Navbar = () => {
                 <a className="res-list-item" href="/events">
                   Events
                 </a>
-                <a className="res-list-item" href="vets">
+                <a className="res-list-item" href="/vets">
                   Vets
                 </a>
                 <a className="res-list-item" href="/match-making">
@@ -288,6 +331,21 @@ export const Navbar = () => {
                 </a>
                 <a className="res-list-item" href="/daycare">
                   DayCare
+                </a>
+                <a className="res-list-item" href="/places">
+                  Pet-friendly Places
+                </a>
+                <a className="res-list-item" href="/pet-services">
+                  Groomers, Walkers & Trainers
+                </a>
+                <a className="res-list-item" href="/ngos">
+                  NGOs
+                </a>
+                <a className="res-list-item" href="/activists">
+                  Rescue Activists
+                </a>
+                <a className="res-list-item" href="/adopt">
+                  Adopt a Pet
                 </a>
                 <a className="res-list-item" href="/marketplace">
                   MarketPlace
@@ -308,79 +366,11 @@ export const Navbar = () => {
             </>
           )}
         </div>
-        {isProfileModalOpen ? (
-          <div className="profile-modal-backdrop" role="presentation">
-            <div
-              className="profile-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="profile-modal-title"
-            >
-              <button
-                type="button"
-                className="profile-modal-close"
-                onClick={() => setIsProfileModalOpen(false)}
-                aria-label="Close profile details"
-              >
-                x
-              </button>
-              <h2 id="profile-modal-title">My Profile</h2>
-              {isProfileLoading ? (
-                <p className="profile-status">Loading profile...</p>
-              ) : profileError ? (
-                <p className="profile-error">{profileError}</p>
-              ) : profileDetails ? (
-                <div className="profile-summary">
-                  {profilePhoto ? (
-                    <img
-                      src={profilePhoto}
-                      alt={profileFullName || "Profile"}
-                      className="profile-photo"
-                    />
-                  ) : (
-                    <div className="profile-photo-placeholder">
-                      {(profileFullName || profileName).charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="profile-summary-details">
-                    <h3>{profileFullName || profileDetails.userName || "User"}</h3>
-                    {profileDetails.about ? <p>{profileDetails.about}</p> : null}
-                    {profileDetails.email ? (
-                      <div className="profile-field">
-                        <span>Email</span>
-                        <strong>{profileDetails.email}</strong>
-                      </div>
-                    ) : null}
-                    {profileDetails.mobile ? (
-                      <div className="profile-field">
-                        <span>Mobile</span>
-                        <strong>{profileDetails.mobile}</strong>
-                      </div>
-                    ) : null}
-                    {profileLocation ? (
-                      <div className="profile-field">
-                        <span>Location</span>
-                        <strong>{profileLocation}</strong>
-                      </div>
-                    ) : null}
-                    {profileDetails.verified !== undefined ? (
-                      <div className="profile-field">
-                        <span>Status</span>
-                        <strong>
-                          {profileDetails.verified ? "Verified" : "Not verified"}
-                        </strong>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
       </StyledNavbar>
       <LoginModal
         isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        onClose={closeLoginModal}
+        notice={signInRequested && !currentUser ? `Sign in to continue to ${describeNextPath(nextPath)}.` : undefined}
       />
     </>
   );

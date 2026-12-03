@@ -1,83 +1,65 @@
 import React from "react";
-// import "./TestimonialStyle.css";
+import LocalHospitalOutlinedIcon from "@mui/icons-material/LocalHospitalOutlined";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
+import VolunteerActivismOutlinedIcon from "@mui/icons-material/VolunteerActivismOutlined";
 import { StyledTestimonial } from "./styledTestimonial";
 import test_bg_image from "../../images/test-bg-image.png";
 
+// Factual descriptions of what Milo offers — no third-party assets or unverifiable claims.
+const HIGHLIGHTS = [
+  { Icon: LocalHospitalOutlinedIcon, title: "VETS", text: "Verified veterinarians" },
+  { Icon: HomeOutlinedIcon, title: "DAYCARE", text: "Trusted pet creches" },
+  { Icon: VolunteerActivismOutlinedIcon, title: "COMMUNITY", text: "Lost & Found network" },
+];
+
+const WHAT_YOU_CAN_DO = [
+  "Find and book a vet or a daycare near you.",
+  "Report a lost or found pet and get sightings from the community.",
+  "Create your pet's profile and discover matches and adoptions.",
+];
+
 export const Testimonial = () => {
   return (
-    <>
-      <StyledTestimonial>
-        <div className="test-main-con">
-          <div className="test-heading">
-            <h1>
-              {" "}
-              <span className="yellow">LARGEST</span> PROVIDER OF PET
-              <br />
-              CARE SERVICES IN INDIA
-            </h1>
-          </div>
-
-          <div className="test-logo-con">
-            <div className="test-logo">
-              <img
-                src="https://www.dogtopia.com/wp-content/themes/dogtopia-2018/dist/images/locations-icon.svg"
-                alt=""
-                className="img-logo"
-              />
-              <h1 className="logo-heading-numeric">230+</h1>
-              <h1 className="logo-heading">Locations</h1>
-            </div>
-
-            <div className="test-logo">
-              <img
-                src="https://www.dogtopia.com/wp-content/themes/dogtopia-2018/dist/images/heart-snout-icon.svg"
-                alt=""
-                className="img-logo"
-              />
-              <h1 className="logo-heading-numeric">100%</h1>
-              <h1 className="logo-heading">Happy Pets Every Day</h1>
-            </div>
-
-            <div className="test-logo">
-              <img
-                src="https://www.dogtopia.com/wp-content/themes/dogtopia-2018/dist/images/bfff-icon.svg"
-                alt=""
-                className="img-logo"
-              />
-              <h1 className="logo-heading-numeric">LIFETIME</h1>
-              <h1 className="logo-heading">Friendships</h1>
-            </div>
-          </div>
-
-          <div className="test-text-con">
-            <p className="test-text">
-              "At Milo, we provide a nurturing environment, comprehensive
-              veterinary care, and early socialization to ensure the well-being
-              and happiness of all pets - from puppies and kittens to birds, fish, horses, and farm animals. Our team is dedicated to
-              their holistic development, setting them on a path to a lifetime
-              of happiness. We connect pet owners with trusted vets, premium pet creches, 
-              responsible breeding services, and partner with pet NGOs to ensure 
-              the best care for all pets - whether furry, feathered, or scaled."
-            </p>
-          </div>
-
-          <div className="test-quotes-con">
-            <div className="test-quote">
-              <p className="test-quote-text">"Found a bird-friendly vet nearby — so helpful!"</p>
-            </div>
-            <div className="test-quote">
-              <p className="test-quote-text">"Best horse care services in the region!"</p>
-            </div>
-            <div className="test-quote">
-              <p className="test-quote-text">"My fish tank setup expert knew exactly what my aquarium needed!"</p>
-            </div>
-          </div>
-
-          <img className="test-bg-img" src={test_bg_image} alt="" />
-
-          <div className="test-shade"></div>
+    <StyledTestimonial>
+      <div className="test-main-con">
+        <div className="test-heading">
+          <h2>
+            <span className="yellow">PET CARE</span> FOR EVERY
+            <br />
+            COMPANION, ALL IN ONE PLACE
+          </h2>
         </div>
-      </StyledTestimonial>
-    </>
+
+        <div className="test-logo-con">
+          {HIGHLIGHTS.map(({ Icon, title, text }) => (
+            <div className="test-logo" key={title}>
+              <Icon className="test-icon" aria-hidden />
+              <h3 className="logo-heading-numeric">{title}</h3>
+              <h3 className="logo-heading">{text}</h3>
+            </div>
+          ))}
+        </div>
+
+        <div className="test-text-con">
+          <p className="test-text">
+            Milo connects pet parents with verified vets, pet daycare creches and pet NGOs, and brings
+            the community together to help lost pets get home. Whether your companion is furry,
+            feathered or scaled, everything you need for their care is in one place.
+          </p>
+        </div>
+
+        <div className="test-quotes-con">
+          {WHAT_YOU_CAN_DO.map((line) => (
+            <div className="test-quote" key={line}>
+              <p className="test-quote-text">{line}</p>
+            </div>
+          ))}
+        </div>
+
+        <img className="test-bg-img" src={test_bg_image} alt="" />
+
+        <div className="test-shade"></div>
+      </div>
+    </StyledTestimonial>
   );
 };

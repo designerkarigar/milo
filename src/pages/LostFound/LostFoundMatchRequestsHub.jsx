@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { toast } from "react-toastify";
-import { useAuth } from "../../contexts/AuthContext";
+import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { StyledLostFound } from "./styledComponent";
 import {
   MatchHubPage,
@@ -23,8 +23,10 @@ import {
   StatusChip,
 } from "./lostFoundMatchStyled";
 import {
+  ClaimsSentUnavailableError,
   acceptMatchRequest,
   fetchIncomingMatchRequests,
+  fetchSentMatchRequests,
   parseClaimApiError,
   rejectMatchRequest,
 } from "../../utils/Functions/LostFound/lostFoundMatchRequestApi";
@@ -40,11 +42,33 @@ function truncate(s, max = 160) {
 
 export function LostFoundMatchRequestsHubPage() {
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
+  const currentUser = useRequireLogin();
   const [loading, setLoading] = useState(true);
   const [incoming, setIncoming] = useState([]);
   const [busyId, setBusyId] = useState("");
   const [rejecting, setRejecting] = useState(null);
+  const [tab, setTab] = useState("received");
+  const [sent, setSent] = useState({ loading: false, loaded: false, rows: [], unavailable: false });
+
+  const loadSent = useCallback(async () => {
+    setSent((s) => ({ ...s, loading: true }));
+    try {
+      const raw = await fetchSentMatchRequests();
+      const rows = (Array.isArray(raw) ? raw : []).map(normalizeMatchRequestRow).filter((r) => r && r.id);
+      setSent({ loading: false, loaded: true, rows, unavailable: false });
+    } catch (e) {
+      if (e instanceof ClaimsSentUnavailableError) {
+        setSent({ loading: false, loaded: true, rows: [], unavailable: true });
+        return;
+      }
+      toast.error(parseClaimApiError(e) || "Could not load the claims you sent.");
+      setSent({ loading: false, loaded: true, rows: [], unavailable: false });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "sent" && currentUser && !sent.loaded && !sent.loading) loadSent();
+  }, [tab, currentUser, sent.loaded, sent.loading, loadSent]);
 
   const loadIncoming = useCallback(async () => {
     if (!currentUser) {
@@ -151,7 +175,7 @@ export function LostFoundMatchRequestsHubPage() {
             {renderLostLinkLine(row)}
             <MatchChipRow>
               <StatusChip $status={row.status}>
-                {row.status === "PENDING" ? "Pending" : row.status === "ACCEPTED" ? "Accepted" : "Rejected"}
+                {row.status === "PENDING" ? "Pending" : row.status === "ACCEPTED" ? "Accepted" : row.status === "CANCELLED" ? "Cancelled" : "Rejected"}
               </StatusChip>
             </MatchChipRow>
             {row.status === "PENDING" ? (
@@ -199,6 +223,8 @@ export function LostFoundMatchRequestsHubPage() {
                   </MatchActions>
                 ) : null}
               </>
+            ) : row.status === "CANCELLED" ? (
+              <MatchMeta style={{ marginTop: 4 }}>This claim was withdrawn.</MatchMeta>
             ) : (
               <MatchMeta style={{ marginTop: 4 }}>You declined this request.</MatchMeta>
             )}
@@ -208,6 +234,51 @@ export function LostFoundMatchRequestsHubPage() {
     );
   };
 
+  const renderSentCard = (row) => (
+    <MatchCard key={`sent-${row.foundUid}-${row.id}`}>
+      <MatchKicker>🐾 Your claim</MatchKicker>
+      <MatchCardTop>
+        <MatchCardPhoto>
+          <img src={row.foundPhotoUrl || defaultPhoto} alt="" />
+        </MatchCardPhoto>
+        <MatchCardBody>
+          <MatchTitle>{row.foundPetName}</MatchTitle>
+          <MatchMeta>Sent {row.timeLabel}</MatchMeta>
+          {row.message ? <MatchMessage>&ldquo;{truncate(row.message)}&rdquo;</MatchMessage> : null}
+          <MatchChipRow>
+            <StatusChip $status={row.status}>
+              {row.status === "PENDING" ? "Waiting for the finder" : row.status === "ACCEPTED" ? "Accepted" : row.status === "CANCELLED" ? "Cancelled" : "Not accepted"}
+            </StatusChip>
+          </MatchChipRow>
+          <MatchActions>
+            {row.foundUid ? (
+              <MatchBtnGhost type="button" onClick={() => navigate(`/lost-found/${encodeURIComponent(row.foundUid)}`)}>
+                View found pet
+              </MatchBtnGhost>
+            ) : null}
+            {row.status === "ACCEPTED" && row.chatRoomId ? (
+              <MatchBtnPrimary type="button" onClick={() => navigate(`/lost-found/match-room/${encodeURIComponent(row.chatRoomId)}`)}>
+                Open chat
+              </MatchBtnPrimary>
+            ) : null}
+          </MatchActions>
+        </MatchCardBody>
+      </MatchCardTop>
+    </MatchCard>
+  );
+
+  const emptyStyle = { fontWeight: 700, color: "#64748b", marginTop: 18 };
+  const tabStyle = (key) => ({
+    border: "1px solid #d6dee8",
+    borderRadius: 999,
+    padding: "7px 16px",
+    fontWeight: 800,
+    cursor: "pointer",
+    background: tab === key ? "#0066ba" : "#f8fafc",
+    color: tab === key ? "white" : "#334155",
+    borderColor: tab === key ? "#0066ba" : "#d6dee8",
+  });
+
   return (
     <>
       <StyledLostFound>
@@ -216,8 +287,8 @@ export function LostFoundMatchRequestsHubPage() {
             <Navbar />
           </div>
           <div className="banner">
-            <h1>Requests for my found pets</h1>
-            <p>Review private messages from people who think a pet you found may be theirs.</p>
+            <h1>Found-pet claims</h1>
+            <p>Claims on pets you found, and claims you've made on pets others found.</p>
           </div>
           <div className="wave">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
@@ -234,14 +305,33 @@ export function LostFoundMatchRequestsHubPage() {
             Back to Lost & Found
           </button>
 
+          <div role="tablist" style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <button type="button" role="tab" aria-selected={tab === "received"} style={tabStyle("received")} onClick={() => setTab("received")}>
+              On pets I found
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "sent"} style={tabStyle("sent")} onClick={() => setTab("sent")}>
+              Claims I sent
+            </button>
+          </div>
+
           {!currentUser ? (
-            <p style={{ fontWeight: 700, color: "#64748b", marginTop: 18 }}>Sign in to view requests.</p>
+            <p style={emptyStyle}>Sign in to view requests.</p>
+          ) : tab === "sent" ? (
+            sent.loading || !sent.loaded ? (
+              <p style={emptyStyle}>Loading…</p>
+            ) : sent.unavailable ? (
+              <p style={emptyStyle}>Claims you've sent can't be shown yet — this is coming soon.</p>
+            ) : sent.rows.length ? (
+              <div style={{ marginTop: 18 }}>{sent.rows.map(renderSentCard)}</div>
+            ) : (
+              <p style={emptyStyle}>You haven&rsquo;t claimed any found pets.</p>
+            )
           ) : loading ? (
-            <p style={{ fontWeight: 700, color: "#64748b", marginTop: 18 }}>Loading…</p>
+            <p style={emptyStyle}>Loading…</p>
           ) : incoming.length ? (
             <div style={{ marginTop: 18 }}>{incoming.map(renderIncomingCard)}</div>
           ) : (
-            <p style={{ fontWeight: 700, color: "#64748b", marginTop: 18 }}>
+            <p style={emptyStyle}>
               No requests yet. When someone uses &ldquo;This might be my pet&rdquo; on a pet you found, it will show up
               here.
             </p>
