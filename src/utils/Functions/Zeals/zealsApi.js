@@ -158,7 +158,7 @@ export const deleteZeal = async (uid) => {
   resetFeedCache();
 };
 
-const metaPath = (kind, uid) => `/${kind}/${ZEAL_TABLE}/${encodeURIComponent(uid)}`;
+const metaPath = (kind, uid, table = ZEAL_TABLE) => `/${kind}/${table}/${encodeURIComponent(uid)}`;
 
 /** Like / unlike. "Already liked" counts as success. */
 export const setLiked = async (uid, liked) => {
@@ -173,11 +173,11 @@ export const setLiked = async (uid, liked) => {
   }
 };
 
-/** All comments on a post (everyone else's + mine), oldest first. */
-export const fetchComments = async (uid) => {
+/** All comments on a post (everyone else's + mine), oldest first. `table`: static_zeal (default) or video_zeal. */
+export const fetchComments = async (uid, { table = ZEAL_TABLE } = {}) => {
   const [others, mine] = await Promise.all([
-    apiClient.get(metaPath("comments", uid), { params: { useQueryFilter: true, pageSize: 100 } }).catch(() => null),
-    apiClient.get(metaPath("comments", uid), { params: { pageSize: 10 } }).catch(() => null),
+    apiClient.get(metaPath("comments", uid, table), { params: { useQueryFilter: true, pageSize: 100 } }).catch(() => null),
+    apiClient.get(metaPath("comments", uid, table), { params: { pageSize: 10 } }).catch(() => null),
   ]);
   const byUser = new Map();
   [...(others ? unwrapList(others) : []), ...(mine ? unwrapList(mine) : [])].forEach((c) => {

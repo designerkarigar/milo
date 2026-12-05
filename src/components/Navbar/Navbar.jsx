@@ -12,6 +12,47 @@ import { auth } from "../../firebase";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { NEXT_PARAM, SIGNIN_PARAM, describeNextPath, safeNextPath } from "../../utils/Functions/Others/signInRedirect";
 
+// Menu entries. Every entry renders as <li><a/></li> so the lists are valid <ul> content for assistive tech.
+const SERVICE_LINKS = [
+  { href: "/marketplace", label: "Marketplace" },
+  { href: "/match-making", label: "MatchMaking" },
+  { href: "/vets", label: "Vets" },
+  { href: "/daycare", label: "DayCare" },
+  { href: "/places", label: "Pet-friendly Places" },
+  { href: "/pet-services", label: "Groomers, Walkers & Trainers" },
+  { href: "/ngos", label: "NGOs" },
+  { href: "/activists", label: "Rescue Activists" },
+  { href: "/adopt", label: "Adopt a Pet" },
+];
+
+const PROFILE_LINKS = [
+  { href: "/profile", label: "My Profile" },
+  { href: "/my-pets", label: "My Pets" },
+  { href: "/my-bookings", label: "My Bookings" },
+  { href: "/pet-insurance", label: "Registration & Insurance" },
+  { href: "/favourites", label: "My Favourites" },
+  { href: "/my-listings", label: "My Listings" },
+  { href: "/delete-account", label: "Delete Account" },
+];
+
+const MOBILE_LINKS = [
+  { href: "/home", label: "Home" },
+  { href: "/community", label: "Community", membersOnly: true },
+  { href: "/search", label: "Search", membersOnly: true },
+  { href: "/lost-found", label: "Lost & Found" },
+  { href: "/blogs", label: "Blogs" },
+  { href: "/events", label: "Events" },
+  { href: "/vets", label: "Vets" },
+  { href: "/match-making", label: "MatchMaking" },
+  { href: "/daycare", label: "DayCare" },
+  { href: "/places", label: "Pet-friendly Places" },
+  { href: "/pet-services", label: "Groomers, Walkers & Trainers" },
+  { href: "/ngos", label: "NGOs" },
+  { href: "/activists", label: "Rescue Activists" },
+  { href: "/adopt", label: "Adopt a Pet" },
+  { href: "/marketplace", label: "Marketplace" },
+];
+
 export const Navbar = () => {
   const header = useRef(null);
   const res_navbar = useRef(null);
@@ -30,14 +71,15 @@ export const Navbar = () => {
     if (signInRequested && !currentUser) setIsLoginModalOpen(true);
   }, [signInRequested, currentUser]);
 
-  // …and once signed in (any method), go back to the page they wanted.
+  // …and once signed in (any method), go back to the page they wanted. AuthContext has the Firebase user as soon as
+  // sign-in starts, but the popup closes itself only after the Milo profile sync (it stays open with an error and
+  // signs back out if that fails), so wait for it to close: the page we return to loads data that needs the profile.
   useEffect(() => {
-    if (currentUser && signInRequested) {
-      setIsLoginModalOpen(false);
+    if (currentUser && signInRequested && !isLoginModalOpen) {
       if (nextPath) navigate(nextPath, { replace: true });
       else setSearchParams({}, { replace: true });
     }
-  }, [currentUser, signInRequested, nextPath, navigate, setSearchParams]);
+  }, [currentUser, signInRequested, isLoginModalOpen, nextPath, navigate, setSearchParams]);
 
   const closeLoginModal = () => {
     setIsLoginModalOpen(false);
@@ -46,18 +88,16 @@ export const Navbar = () => {
     if (signInRequested && !auth.currentUser) setSearchParams({}, { replace: true });
   };
 
+  // Hide the header while scrolling down, show it again on scroll up.
   useEffect(() => {
     let lastScroll = window.scrollY;
     const element = header.current;
-    window.addEventListener("scroll", () => {
-      if (lastScroll < window.scrollY) {
-        element.classList.add("hidden");
-      } else {
-        element.classList.remove("hidden");
-      }
-
+    const onScroll = () => {
+      element.classList.toggle("hidden", lastScroll < window.scrollY);
       lastScroll = window.scrollY;
-    });
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const floatNavAdd = () => {
@@ -115,125 +155,110 @@ export const Navbar = () => {
           </a>
           <nav className="nav-bar-con">
             <ul className="nav-bar">
-              <a href="/home" className="list-item underline">
-                Home
-              </a>
-              <a href="/lost-found" className="list-item underline">
-                Lost & Found
-              </a>
-              <a href="/events" className="list-item underline">
-                Events
-              </a>
-              <li className="list-item">
+              <li>
+                <a href="/home" className="list-item underline">
+                  Home
+                </a>
+              </li>
+              <li>
+                <a href="/lost-found" className="list-item underline">
+                  Lost & Found
+                </a>
+              </li>
+              <li>
+                <a href="/events" className="list-item underline">
+                  Events
+                </a>
+              </li>
+              <li className="list-item nav-services">
                 Services{" "}
                 <span className="down">
                   <FontAwesomeIcon icon={faCaretDown} />
                 </span>
                 <ul className="drop-down">
-                  <a href="/marketplace" className="drop-list-item">
-                    MarketsPlace
-                  </a>
-                  <a href="/match-making" className="drop-list-item">
-                    MatchMaking
-                  </a>
-                  <a href="/vets" className="drop-list-item">
-                    Vets
-                  </a>
-                  <a href="/daycare" className="drop-list-item">
-                    DayCare
-                  </a>
-                  <a href="/places" className="drop-list-item">
-                    Pet-friendly Places
-                  </a>
-                  <a href="/pet-services" className="drop-list-item">
-                    Groomers, Walkers & Trainers
-                  </a>
-                  <a href="/ngos" className="drop-list-item">
-                    NGOs
-                  </a>
-                  <a href="/activists" className="drop-list-item">
-                    Rescue Activists
-                  </a>
-                  <a href="/adopt" className="drop-list-item">
-                    Adopt a Pet
-                  </a>
+                  {SERVICE_LINKS.map(({ href, label }) => (
+                    <li key={href}>
+                      <a href={href} className="drop-list-item">
+                        {label}
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </li>
-              <a href="/blogs" className="list-item underline">
-                Blogs
-              </a>
-              {currentUser ? (
-                <a href="/community" className="list-item underline">
-                  Community
+              <li>
+                <a href="/blogs" className="list-item underline">
+                  Blogs
                 </a>
+              </li>
+              {currentUser ? (
+                <li>
+                  <a href="/community" className="list-item underline">
+                    Community
+                  </a>
+                </li>
               ) : null}
               {currentUser ? (
-                <a href="/search" className="list-item underline">
-                  Search
-                </a>
+                <li>
+                  <a href="/search" className="list-item underline">
+                    Search
+                  </a>
+                </li>
               ) : null}
-              {currentUser ? <NotificationBell /> : null}
               {currentUser ? (
-                <div className="user-avatar-container" ref={userMenuRef}>
+                <li>
+                  <NotificationBell />
+                </li>
+              ) : null}
+              <li>
+                {currentUser ? (
+                  <div className="user-avatar-container" ref={userMenuRef}>
+                    <button
+                      type="button"
+                      className="user-avatar"
+                      onClick={() => setIsUserMenuOpen((prev) => !prev)}
+                      aria-label="Open profile menu"
+                    >
+                      {avatarInitial}
+                    </button>
+                    {isUserMenuOpen && (
+                      <div className="user-menu">
+                        {PROFILE_LINKS.map(({ href, label }) => (
+                          <a key={href} href={href} className="user-menu-item">
+                            {label}
+                          </a>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="user-menu-item"
+                        >
+                          Logout
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    className="user-avatar"
-                    onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                    aria-label="Open profile menu"
+                    onClick={handleLoginClick}
+                    className="list-item register-btn"
                   >
-                    {avatarInitial}
+                    Login
                   </button>
-                  {isUserMenuOpen && (
-                    <div className="user-menu">
-                      <a href="/profile" className="user-menu-item">
-                        My Profile
-                      </a>
-                      <a href="/my-pets" className="user-menu-item">
-                        My Pets
-                      </a>
-                      <a href="/my-bookings" className="user-menu-item">
-                        My Bookings
-                      </a>
-                      <a href="/favourites" className="user-menu-item">
-                        My Favourites
-                      </a>
-                      <a href="/my-listings" className="user-menu-item">
-                        My Listings
-                      </a>
-                      <a href="/delete-account" className="user-menu-item">
-                        Delete Account
-                      </a>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="user-menu-item"
-                      >
-                        Logout
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleLoginClick}
-                  className="list-item register-btn"
-                >
-                  Login
-                </button>
-              )}
+                )}
+              </li>
             </ul>
           </nav>
 
-          <div onClick={floatNavAdd} className="burger-icon">
+          <button type="button" onClick={floatNavAdd} className="burger-icon" aria-label="Open menu">
             <img src={burger_icon} alt="" />
-          </div>
+          </button>
         </header>
 
         <div ref={res_navbar} className="res-navbar">
-          <div onClick={floatNavRemove} className="close">
+          <button type="button" onClick={floatNavRemove} className="close" aria-label="Close menu">
             <CloseIcon fontSize="inherit" color="inherit" />
-          </div>
+          </button>
           {currentUser && isResProfileMenuOpen ? (
             <div className="res-profile-view">
               <button
@@ -244,55 +269,22 @@ export const Navbar = () => {
                 &lt;-
               </button>
               <ul className="res-list">
-                <a
-                  href="/profile"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  My Profile
-                </a>
-                <a
-                  href="/my-pets"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  My Pets
-                </a>
-                <a
-                  href="/my-bookings"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  My Bookings
-                </a>
-                <a
-                  href="/favourites"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  My Favourites
-                </a>
-                <a
-                  href="/my-listings"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  My Listings
-                </a>
-                <a
-                  href="/delete-account"
-                  className="res-list-item"
-                  onClick={floatNavRemove}
-                >
-                  Delete Account
-                </a>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="res-list-item res-list-item-btn"
-                >
-                  Logout
-                </button>
+                {PROFILE_LINKS.map(({ href, label }) => (
+                  <li key={href}>
+                    <a href={href} className="res-list-item" onClick={floatNavRemove}>
+                      {label}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="res-list-item res-list-item-btn"
+                  >
+                    Logout
+                  </button>
+                </li>
               </ul>
             </div>
           ) : (
@@ -310,56 +302,13 @@ export const Navbar = () => {
               {currentUser ? <NotificationBell variant="light" onClick={floatNavRemove} /> : null}
 
               <ul className="res-list">
-                <a className="res-list-item" href="/home">
-                  Home
-                </a>
-                {currentUser ? (
-                  <a className="res-list-item" href="/community">
-                    Community
-                  </a>
-                ) : null}
-                {currentUser ? (
-                  <a className="res-list-item" href="/search">
-                    Search
-                  </a>
-                ) : null}
-                <a className="res-list-item" href="/lost-found">
-                  Lost & Found
-                </a>
-                <a className="res-list-item" href="/blogs">
-                  Blogs
-                </a>
-
-                <a className="res-list-item" href="/events">
-                  Events
-                </a>
-                <a className="res-list-item" href="/vets">
-                  Vets
-                </a>
-                <a className="res-list-item" href="/match-making">
-                  MatchMaking
-                </a>
-                <a className="res-list-item" href="/daycare">
-                  DayCare
-                </a>
-                <a className="res-list-item" href="/places">
-                  Pet-friendly Places
-                </a>
-                <a className="res-list-item" href="/pet-services">
-                  Groomers, Walkers & Trainers
-                </a>
-                <a className="res-list-item" href="/ngos">
-                  NGOs
-                </a>
-                <a className="res-list-item" href="/activists">
-                  Rescue Activists
-                </a>
-                <a className="res-list-item" href="/adopt">
-                  Adopt a Pet
-                </a>
-                <a className="res-list-item" href="/marketplace">
-                  MarketPlace
-                </a>
+                {MOBILE_LINKS.filter(({ membersOnly }) => !membersOnly || currentUser).map(({ href, label }) => (
+                  <li key={href}>
+                    <a className="res-list-item" href={href}>
+                      {label}
+                    </a>
+                  </li>
+                ))}
               </ul>
               {!currentUser ? (
                 <button

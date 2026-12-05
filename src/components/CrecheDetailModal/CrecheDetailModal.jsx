@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledCrecheDetailModal } from "./styledComponent";
@@ -23,6 +23,13 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
     navigate("/booking-checkout", { state: { creche } });
   };
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !creche) return null;
 
   const getImageUrl = () => {
@@ -34,20 +41,22 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
   };
 
   const location = creche.location || {};
-  const rating = creche.summary?.rating || 0;
+  const rating = Number(creche.summary?.rating) || 0;
   const totalReviews = creche.summary?.totalReviews || 0;
+  // Extra photos (ID proofs are private); the section only appears when there is more than the cover.
+  const gallery = (creche.photos || []).filter((p) => !p.isIdProof);
   const totalRatings = creche.summary?.totalRatings || 0;
 
   return (
     <StyledCrecheDetailModal>
       <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-          <button className="close-button" onClick={onClose}>
+        <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="creche-detail-title" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="close-button" onClick={onClose} aria-label="Close">
             <CloseIcon />
           </button>
 
           <div className="modal-header">
-            <h2>{creche.crecheName || "Daycare Details"}</h2>
+            <h2 id="creche-detail-title">{creche.crecheName || "Daycare Details"}</h2>
             {creche.verified && (
               <span className="verified-badge">✓ Verified</span>
             )}
@@ -173,12 +182,12 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
             )}
 
             {/* Capacity */}
-            {creche.capacity && (
+            {creche.capacity ? (
               <div className="detail-section">
                 <h3>Capacity</h3>
                 <p className="capacity-text">{creche.capacity} pets</p>
               </div>
-            )}
+            ) : null}
 
             {/* Features */}
             <div className="detail-section">
@@ -206,13 +215,11 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
             </div>
 
             {/* Additional Photos */}
-            {creche.photos && creche.photos.length > 1 && (
+            {gallery.length > 1 && (
               <div className="detail-section">
                 <h3>Photos</h3>
                 <div className="photos-grid">
-                  {creche.photos
-                    .filter((p) => !p.isIdProof)
-                    .map((item, idx) => (
+                  {gallery.map((item, idx) => (
                       <div key={idx} className="photo-item">
                         <img src={item.url} alt={`${creche.crecheName} (${idx + 1})`} />
                       </div>
@@ -229,7 +236,7 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
 
             {/* Book Now Button */}
             <div className="detail-section">
-              <button className="book-now-button" onClick={handleBookNow}>
+              <button type="button" className="book-now-button" onClick={handleBookNow}>
                 Book Now
               </button>
             </div>

@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { CContainer } from "@coreui/react";
+import { CCard, CCardBody, CCardHeader, CContainer } from "@coreui/react";
+import ActivityTable from "../components/Activity/ActivityTable";
+import { activityEntityForDetailType } from "../../utils/Functions/Admin/activityApi";
 import { FadeLoader } from "react-spinners";
+import { toast } from "react-toastify";
 import { getVetDetails } from "../../utils/Functions/Vets/getVetDetails";
 import getCrecheDetails from "../../utils/Functions/creche/getCrecheDetails";
 import getNGODetails from "../../utils/Functions/ngo/getNGODetails";
@@ -13,62 +16,71 @@ import ServiceProviderDetailPage from "./DetailComponents/ServiceProviderDetailP
 import getPlaceDetails from "../../utils/Functions/places/getPlaceDetails";
 import PlaceDetailPage from "./DetailComponents/PlaceDetailPage";
 
+/**
+ * Views render `profilePhoto` as an image URL. Reads return it as a photo object ({ url, … }); older records stored a
+ * plain URL; some records only flag one of photos[] as the profile photo.
+ */
+export const withProfilePhoto = (record) => {
+  if (!record) return record;
+  const { profilePhoto } = record;
+  const url =
+    (typeof profilePhoto === "string" ? profilePhoto : profilePhoto?.url) ||
+    (Array.isArray(record.photos) ? record.photos.find((photo) => photo?.isProfile)?.url : undefined);
+  const { profilePhoto: _dropped, ...rest } = record;
+  return url ? { ...rest, profilePhoto: url } : rest;
+};
+
+/** type → { fetch, View } for /dashboard/DetailPage?type=&uid= */
+const DETAIL_TYPES = {
+  vets: { fetch: getVetDetails, View: VetDetailPage },
+  creches: { fetch: getCrecheDetails, View: CrecheDetailPage },
+  ngo: { fetch: getNGODetails, View: NGODetailPage },
+  serviceProviders: { fetch: getServiceDetails, View: ServiceProviderDetailPage },
+  places: { fetch: getPlaceDetails, View: PlaceDetailPage },
+};
+
 const DetailPage = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const type = queryParams.get("type");
-  const userName = queryParams.get("uid");
+  const uid = queryParams.get("uid");
+  const detail = DETAIL_TYPES[type];
   const [data, setData] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
-    (async () => {
+  // `silent`: refresh after an action (verify, save…) — keep the page on screen and swap in the fresh record,
+  // instead of reloading the browser page.
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!detail) {
+        setLoading(false);
+        return;
+      }
+      if (!silent) {
+        setLoading(true);
+        setLoadError("");
+      }
       try {
-        if (type === "vets") {
-          const userdata = await getVetDetails(userName);
-          setData(userdata);
-          setLoading(false);
-        }
-        if (type === "creches") {
-          const userdata = await getCrecheDetails(userName);
-          setData(userdata);
-          setLoading(false);
-        }
-        if (type === "ngo") {
-          const userdata = await getNGODetails(userName);
-          // Extract profile photo from photos array if profilePhoto doesn't exist
-          if (!userdata.profilePhoto && userdata.photos && Array.isArray(userdata.photos)) {
-            const profilePhotoObj = userdata.photos.find(photo => photo.isProfile);
-            if (profilePhotoObj) {
-              userdata.profilePhoto = profilePhotoObj.url;
-            }
-          }
-          setData(userdata);
-          setLoading(false);
-        }
-        if (type === "serviceProviders") {
-          const userdata = await getServiceDetails(userName);
-          // Extract profile photo from photos array if profilePhoto doesn't exist
-          if (!userdata.profilePhoto && userdata.photos && Array.isArray(userdata.photos)) {
-            const profilePhotoObj = userdata.photos.find(photo => photo.isProfile);
-            if (profilePhotoObj) {
-              userdata.profilePhoto = profilePhotoObj.url;
-            }
-          }
-          setData(userdata);
-          setLoading(false);
-        }
-        if (type === "places") {
-          const place = await getPlaceDetails(userName);
-          setData(place);
-          setLoading(false);
-        }
+        const record = await detail.fetch(uid);
+        if (!record) throw new Error("Record not found.");
+        setData(withProfilePhoto(record));
       } catch (err) {
-        console.error("Error fetching details:", err);
+        // A failed refresh keeps the record on screen; a failed first load explains itself instead of an empty page.
+        if (silent) toast.error("Saved, but we couldn't refresh the details. Reload the page to see the latest.");
+        else setLoadError(err?.message || "We couldn't load these details.");
+      } finally {
         setLoading(false);
       }
-    })();
-  }, [type, userName]);
+    },
+    [detail, uid]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const reload = useCallback(() => load({ silent: true }), [load]);
 
   if (loading) {
     return (
@@ -82,24 +94,41 @@ const DetailPage = () => {
     );
   }
 
-  switch (type) {
-    case "vets":
-      return <VetDetailPage data={data} />;
-    case "creches":
-      return <CrecheDetailPage data={data} />;
-    case "ngo":
-      return <NGODetailPage data={data} />;
-    case "serviceProviders":
-      return <ServiceProviderDetailPage data={data} />;
-    case "places":
-      return <PlaceDetailPage data={data} />;
-    default:
-      return (
-        <CContainer fluid>
-          <p>Invalid type specified</p>
-        </CContainer>
-      );
+  if (!detail) {
+    return (
+      <CContainer fluid>
+        <p>Invalid type specified</p>
+      </CContainer>
+    );
   }
+
+  if (loadError) {
+    return (
+      <CContainer fluid>
+        <p className="text-danger" role="alert">
+          {loadError}
+        </p>
+      </CContainer>
+    );
+  }
+
+  const { View } = detail;
+  const activityEntity = activityEntityForDetailType(type);
+  return (
+    <>
+      <View data={data} onChanged={reload} />
+      {activityEntity && uid ? (
+        <CContainer fluid className="mb-3">
+          <CCard>
+            <CCardHeader>Activity</CCardHeader>
+            <CCardBody>
+              <ActivityTable label="Activity on this listing" filters={{ entity: activityEntity, entityReference: uid }} />
+            </CCardBody>
+          </CCard>
+        </CContainer>
+      ) : null}
+    </>
+  );
 };
 
 export default DetailPage;

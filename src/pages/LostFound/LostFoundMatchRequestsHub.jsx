@@ -70,13 +70,14 @@ export function LostFoundMatchRequestsHubPage() {
     if (tab === "sent" && currentUser && !sent.loaded && !sent.loading) loadSent();
   }, [tab, currentUser, sent.loaded, sent.loading, loadSent]);
 
-  const loadIncoming = useCallback(async () => {
+  // `silent`: refresh after accept / reject — keep the current list on screen instead of the loader.
+  const loadIncoming = useCallback(async ({ silent = false } = {}) => {
     if (!currentUser) {
       setIncoming([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const incRaw = await fetchIncomingMatchRequests();
       const rows = (Array.isArray(incRaw) ? incRaw : [])
@@ -106,7 +107,7 @@ export function LostFoundMatchRequestsHubPage() {
       setBusyId(key);
       const res = await acceptMatchRequest(claimId);
       toast.success("Request accepted.");
-      await loadIncoming();
+      await loadIncoming({ silent: true });
       const room =
         res?.chatRoomId ||
         res?.chat_room_id ||
@@ -132,7 +133,7 @@ export function LostFoundMatchRequestsHubPage() {
       await rejectMatchRequest(claimId);
       toast.success("Request rejected.");
       setRejecting(null);
-      await loadIncoming();
+      await loadIncoming({ silent: true });
     } catch (e) {
       toast.error(parseClaimApiError(e) || "Could not reject this request.");
     } finally {

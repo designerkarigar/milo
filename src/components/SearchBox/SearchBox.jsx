@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import { StyledSearchBox } from "./styledComponent";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
@@ -12,6 +12,10 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const searchInputRef = useRef(null);
   const suggestionsRef = useRef(null);
+  // Combobox pattern: the input owns a listbox of city options; arrow keys move aria-activedescendant.
+  const listId = useId();
+  const optionId = (index) => `${listId}-option-${index}`;
+  const listOpen = showSuggestions && suggestions.length > 0;
 
   // Filter cities based on search query (case-insensitive)
   const getCitySuggestions = (query) => {
@@ -112,6 +116,11 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
             className="search-input"
             placeholder={placeholder}
             aria-label={placeholder || "Search"}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={listOpen}
+            aria-controls={listOpen ? listId : undefined}
+            aria-activedescendant={listOpen && selectedIndex >= 0 ? optionId(selectedIndex) : undefined}
             value={searchQuery}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
@@ -123,6 +132,7 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
           />
           {searchQuery && (
             <button
+              type="button"
               className="clear-button"
               onClick={handleClear}
               aria-label="Clear search"
@@ -131,6 +141,7 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
             </button>
           )}
           <button
+            type="button"
             className="search-button"
             onClick={handleSearch}
             aria-label="Search"
@@ -139,11 +150,14 @@ export const SearchBox = ({ onSearch, placeholder = "Search by name, city, or se
           </button>
         </div>
         
-        {showSuggestions && suggestions.length > 0 && (
-          <div ref={suggestionsRef} className="suggestions-dropdown">
+        {listOpen && (
+          <div ref={suggestionsRef} id={listId} className="suggestions-dropdown" role="listbox" aria-label="City suggestions">
             {suggestions.map((city, index) => (
               <div
                 key={city}
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === selectedIndex}
                 className={`suggestion-item ${index === selectedIndex ? "selected" : ""}`}
                 onClick={() => handleSuggestionClick(city)}
                 onMouseEnter={() => setSelectedIndex(index)}

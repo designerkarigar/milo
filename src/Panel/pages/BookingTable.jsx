@@ -6,8 +6,10 @@ import { bookingColumn } from "./utils/Column.js";
 import { bookingFilter } from "./utils/Filters";
 import { CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
+import { toast } from "react-toastify";
 import { AdminDataTable } from "../components/AdminDataTable/AdminDataTable";
 import { initialFilters } from "../components/AdminDataTable/filterRows";
+import BookingRowActions from "../components/BookingRowActions/BookingRowActions";
 
 const rowKey = (row) => row.uid || row.id;
 
@@ -33,7 +35,7 @@ const BookingTable = () => {
       } catch (err) {
         if (active) {
           setData([]);
-          alert(err.message);
+          toast.error(err?.message || "We couldn't load bookings.");
         }
       } finally {
         if (active) setLoading(false);
@@ -46,9 +48,14 @@ const BookingTable = () => {
 
   const onRowClick = useCallback(
     (row) => {
-      navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.uid}`);
+      navigate(`/dashboard/bookingDetail?type=${encodeURIComponent(type)}&uid=${encodeURIComponent(row.uid)}`);
     },
     [navigate, type]
+  );
+
+  const rowActions = useCallback(
+    (row) => <BookingRowActions booking={row} onChanged={(patch) => setData((prev) => prev.map((r) => (rowKey(r) === rowKey(row) ? { ...r, ...patch } : r)))} />,
+    [],
   );
 
   if (loading) {
@@ -72,6 +79,7 @@ const BookingTable = () => {
           filters={filters}
           onFiltersChange={setFilters}
           onRowClick={onRowClick}
+          rowActions={rowActions}
           emptyText="No bookings for this listing."
         />
       </div>

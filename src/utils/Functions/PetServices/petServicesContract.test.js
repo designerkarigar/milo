@@ -9,6 +9,17 @@
 import fs from "fs";
 import path from "path";
 import { PET_SERVICES_ACTION_METHODS, ENTITY_TYPES } from "./petServicesApi";
+import { OWNER_ACTION_METHODS } from "./ownerPetServicesApi";
+import {
+  CLOSED_APPLICATION_STATUSES,
+  CONSENT_TEXTS,
+  DOCUMENT_ROOT_PREFIX,
+  EDITABLE_APPLICATION_STATUSES,
+  NEXT_ACTIONS,
+  REGISTRATION_NUMBER_PATTERN,
+  REGISTRATION_STAGES,
+  WITHDRAWABLE_STATUSES,
+} from "./ownerJourneyRules";
 import {
   APPLICATION_OPEN_STATUSES,
   APPLICATION_STATUSES,
@@ -29,6 +40,8 @@ import {
 } from "./petServicesRules";
 
 jest.mock("../Api/apiClient", () => ({ apiClient: {}, responseBody: () => null, apiErrorMessage: () => "", isMissingGatewayRoute: () => false }));
+jest.mock("../../../firebase", () => ({ auth: {}, privateDocsStorage: {} }));
+jest.mock("firebase/storage", () => ({ ref: jest.fn(), uploadBytes: jest.fn() }));
 
 const baseDir = process.env.MILO_BASE_DIR || path.resolve(__dirname, "../../../../../milo-base");
 const constantsFile = path.join(baseDir, "milo-commons/commons/db-constants.js");
@@ -59,6 +72,22 @@ describeIfBackend("contract: actions", () => {
     const ownerOnly = ["bookAppointment", "submitPetRegistration", "resubmitPetRegistration", "createInsuranceDraft", "updateInsuranceDraft", "submitInsuranceApplication", "withdrawInsuranceApplication", "acceptInsuranceQuote", "checkDocuments", "getPetInsuranceJourney"];
     ownerOnly.forEach((action) => expect(PET_SERVICES_ACTION_METHODS).not.toHaveProperty(action));
     Object.keys(PET_SERVICES_ACTION_METHODS).forEach((action) => expect(Object.keys(backend.PET_SERVICES_ROLE_RANK)).toContain(backend.PET_SERVICES_ACTIONS[action].minRole));
+  });
+
+  it("every action the member pages call exists with the same method and is open to pet owners (USER or PUBLIC)", () => {
+    for (const [action, method] of Object.entries(OWNER_ACTION_METHODS)) {
+      const backendAction = backend.PET_SERVICES_ACTIONS[action];
+      expect({ action, exists: Boolean(backendAction) }).toEqual({ action, exists: true });
+      expect({ action, method: backendAction.method }).toEqual({ action, method: method.toUpperCase() });
+      expect({ action, minRole: ["PUBLIC", "USER"].includes(backendAction.minRole) }).toEqual({ action, minRole: true });
+    }
+  });
+
+  it("member pages call no staff action", () => {
+    const ownerUsable = Object.entries(backend.PET_SERVICES_ACTIONS)
+      .filter(([, a]) => ["PUBLIC", "USER"].includes(a.minRole))
+      .map(([name]) => name);
+    Object.keys(OWNER_ACTION_METHODS).forEach((action) => expect(ownerUsable).toContain(action));
   });
 
   it("entity types used for queues and document links are backend record types", () => {
@@ -113,6 +142,49 @@ describeIfBackend("contract: enums", () => {
     expect(backend.APPOINTMENT_CONFIG.MAX_WINDOWS_PER_DAY).toBe(6); // buildWeeklySchedule
     expect(backend.APPOINTMENT_CONFIG.MAX_LIST_PAGE_SIZE).toBeGreaterThanOrEqual(100); // listAppointments pageSize 100
     expect(backend.APPOINTMENT_CONFIG.MAX_SEARCH_RESULTS).toBeGreaterThanOrEqual(50); // searchAppointmentCenters limit 50
+  });
+});
+
+// Service files are read as TEXT, never required (requiring milo-api modules connects to the live database).
+const serviceSource = (file) => (available ? fs.readFileSync(path.join(baseDir, "milo-api/services", file), "utf8") : "");
+
+describeIfBackend("contract: member journey pages", () => {
+  const ownerTargets = (status) =>
+    Object.entries(backend.INSURANCE_APPLICATION_WORKFLOW[status] || {})
+      .filter(([, rule]) => rule.allowOwner)
+      .map(([to]) => to);
+
+  it("owner insurance moves: edit/submit, withdraw, and what counts as closed", () => {
+    const statuses = Object.values(backend.INSURANCE_APPLICATION_STATUS);
+    expect(sorted(EDITABLE_APPLICATION_STATUSES)).toEqual(sorted(statuses.filter((s) => ownerTargets(s).includes("SUBMITTED"))));
+    expect(sorted(WITHDRAWABLE_STATUSES)).toEqual(sorted(statuses.filter((s) => ownerTargets(s).includes("WITHDRAWN"))));
+    expect(sorted(CLOSED_APPLICATION_STATUSES)).toEqual(sorted(backend.INSURANCE_TERMINAL_STATUSES));
+  });
+
+  it("the consent text exists for the version the backend requires", () => {
+    expect(CONSENT_TEXTS[backend.INSURANCE_CONFIG.CONSENT_VERSION]).toBeTruthy();
+  });
+
+  it("documents go under the folder the backend accepts", () => {
+    expect(DOCUMENT_ROOT_PREFIX).toBe(backend.PRIVATE_DOCUMENT_CONFIG.ROOT_PREFIX);
+  });
+
+  it("registration number check matches the backend's", () => {
+    const match = /const REGISTRATION_NUMBER_PATTERN = (\/.+\/);/.exec(serviceSource("pet-registrations-service.js"));
+    expect(match && match[1]).toBe(String(REGISTRATION_NUMBER_PATTERN));
+  });
+
+  it("every journey stage and next action the backend computes has a label", () => {
+    const source = serviceSource("pet-journey-service.js");
+    const stageBlock = /const REGISTRATION_STAGES = \{([\s\S]*?)\};/.exec(source)[1];
+    const stages = [...stageBlock.matchAll(/([A-Z_]+):/g)].map((m) => m[1]);
+    expect(stages.length).toBeGreaterThan(5);
+    stages.forEach((s) => expect({ stage: s, labelled: Boolean(REGISTRATION_STAGES[s]) }).toEqual({ stage: s, labelled: true }));
+    const actions = [...source.matchAll(/actions: \[([^\]]*)\]/g)]
+      .flatMap((m) => [...m[1].matchAll(/'([A-Z_]+)'/g)].map((x) => x[1]))
+      .concat([...(/const INSURANCE_STAGE_ACTIONS = \{([\s\S]*?)\};/.exec(source)[1].matchAll(/'([A-Z_]+)'/g))].map((m) => m[1]));
+    expect(actions.length).toBeGreaterThan(10);
+    [...new Set(actions)].forEach((a) => expect({ action: a, handled: Boolean(NEXT_ACTIONS[a]) }).toEqual({ action: a, handled: true }));
   });
 });
 

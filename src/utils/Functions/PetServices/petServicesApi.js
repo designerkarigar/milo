@@ -63,11 +63,13 @@ export const cleanParams = (params = {}) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
 /**
- * Calls one action. Resolves with the whole reply body (`record` plus extras such as `canOpenDocuments`, `policy`);
- * rejects with a PetServiceError on `status: "error"` and on transport errors.
+ * Builds a caller for one action table ({ action: httpMethod }). The dashboard (staff) and the member pages (owners)
+ * each have their own table, so neither can call the other's flows by accident.
+ * The caller resolves with the whole reply body (`record` plus extras such as `canOpenDocuments`, `checklist`);
+ * it rejects with a PetServiceError on `status: "error"` and on transport errors.
  */
-export const callPetService = async (action, { query, body } = {}) => {
-  const method = Object.prototype.hasOwnProperty.call(PET_SERVICES_ACTION_METHODS, action) ? PET_SERVICES_ACTION_METHODS[action] : null;
+export const createPetServiceCaller = (actionMethods) => async (action, { query, body } = {}) => {
+  const method = Object.prototype.hasOwnProperty.call(actionMethods, action) ? actionMethods[action] : null;
   if (!method) throw new PetServiceError(`Unknown pet-services action ${action}.`);
   const url = `/petServices/${action}`;
   let response;
@@ -84,6 +86,9 @@ export const callPetService = async (action, { query, body } = {}) => {
   if (payload.status !== "ok") throw new PetServiceError(payload.message || "Request failed.", payload);
   return payload;
 };
+
+/** Staff (dashboard) caller. */
+export const callPetService = createPetServiceCaller(PET_SERVICES_ACTION_METHODS);
 
 const recordOf = async (action, options) => (await callPetService(action, options)).record;
 const listOf = async (action, options) => {

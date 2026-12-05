@@ -24,10 +24,11 @@ export const PortalEvents = () => {
       try {
         setLoading(true);
         const events = await getEvents(0, 99999);
-        setData(events);
-        setLoading(false);
+        setData(events || []);
       } catch (error) {
         alert("Network error, please try again later");
+      } finally {
+        setLoading(false);
       }
     })();
   }, []);

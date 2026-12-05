@@ -119,8 +119,9 @@ export const CatalogManager = () => {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // `silent`: refresh after an action — keep the current list on screen instead of "Loading…".
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       setItems(await listCatalog(marketId));
     } catch (error) {
@@ -145,7 +146,7 @@ export const CatalogManager = () => {
       else await createItem(marketId, editing.form);
       toast.success(editing.uid ? "Product updated." : "Product added.");
       setEditing(null);
-      await load();
+      await load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -159,7 +160,7 @@ export const CatalogManager = () => {
     try {
       await deleteItem(item.uid);
       toast.success("Product deleted.");
-      await load();
+      await load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

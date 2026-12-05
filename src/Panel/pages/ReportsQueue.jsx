@@ -5,6 +5,7 @@ import { FadeLoader } from "react-spinners";
 import { toast } from "react-toastify";
 import { REPORT_STATUS, categoryLabel, fetchAllReports, groupReportsByUser, statusOf, triageReport } from "../../utils/Functions/Admin/reportsAdminApi";
 import { fetchUserDisplayNames } from "../../utils/Functions/Users/userDisplayNames";
+import SuspendUserControl from "../components/SuspendUser/SuspendUserControl";
 
 const formatDate = (ms) => (Number(ms) ? new Date(Number(ms)).toLocaleString() : "—");
 
@@ -85,6 +86,7 @@ const ReportsQueue = () => {
               <CButton size="sm" color="primary" variant="outline" onClick={() => navigate(`/dashboard/manage_user?username=${encodeURIComponent(group.userName)}`)}>
                 Manage user
               </CButton>
+              <SuspendUserControl size="sm" userName={group.userName} displayName={names[group.userName]} />
               <CButton size="sm" color="secondary" variant="outline" aria-expanded={expanded === group.userName} onClick={() => setExpanded(expanded === group.userName ? null : group.userName)}>
                 {expanded === group.userName ? "Hide reports" : "Review reports"}
               </CButton>

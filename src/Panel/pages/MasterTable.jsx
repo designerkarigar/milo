@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CButton, CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +13,9 @@ import { getUsersPage } from "../../utils/Functions/Users/getAllUsers";
 import { getNGOsPage } from "../../utils/Functions/ngo/getNGOs";
 import { getServicesPage } from "../../utils/Functions/services/getServices";
 import { getPlaces } from "../../utils/Functions/places/getPlaces";
+import { hasRecordActions } from "../../utils/Functions/Admin/adminRecordActions";
+import RecordActions from "../components/RecordActions/RecordActions";
+import SuspendUserControl from "../components/SuspendUser/SuspendUserControl";
 
 const PAGE_SIZE = 50;
 // Start the next page when the table is within this many px of its bottom (or isn't scrollable yet).
@@ -22,6 +25,19 @@ const LOAD_AHEAD_PX = 240;
 const loadAllPlaces = async () => ({ items: await getPlaces(), hasMore: false });
 const byUserName = (row) => (row?.userName && row.userName !== "N/A" ? row.userName : row?.uid);
 const byUid = (row) => row?.uid;
+const rowName = (row) => row?.name || row?.crecheName || row?.fullName || row?.clinicName || "";
+
+// Clicks, Enter/Space and the dialog's own events (React bubbles them out of the portal) must not open the row.
+const stopRowEvents = (e) => e.stopPropagation();
+const UserRowActions = ({ row, onChanged }) => {
+  const userName = byUserName(row);
+  if (!userName || userName === "N/A") return null;
+  return (
+    <span className="d-inline-flex text-nowrap" onClick={stopRowEvents} onKeyDown={stopRowEvents} role="group" aria-label={`Actions for ${row.name || userName}`}>
+      <SuspendUserControl size="sm" userName={userName} displayName={row.name !== "N/A" ? row.name : undefined} suspended={row.suspended === true} isAdminAccount={row.isAdmin === true} onChanged={onChanged} />
+    </span>
+  );
+};
 
 const TABLES = {
   vets: { title: "Vets", loadPage: getVetsPage, columns: vetColumn, filter: () => vetFilter, detail: (row) => `/dashboard/DetailPage?type=vets&uid=${row.uid}` },
@@ -38,7 +54,7 @@ const MasterTable = ({ type }) => {
   const navigate = useNavigate();
   const table = TABLES[type] || TABLES.vets;
   const [filters, setFilters] = useState(() => initialFilters(table.filter()));
-  const { rows, hasMore, loading, loadingMore, error, loadMore, loadAll, retry } = useScrollPagedRows(table.loadPage, {
+  const { rows, hasMore, loading, loadingMore, error, loadMore, loadAll, retry, updateRow, removeRow } = useScrollPagedRows(table.loadPage, {
     pageSize: PAGE_SIZE,
     keyOf: table.keyOf,
   });
@@ -62,6 +78,21 @@ const MasterTable = ({ type }) => {
 
   const onRowClick = useCallback((row) => navigate(table.detail(row)), [navigate, table]);
 
+  // Verify / Unverify / Delete per record row; Suspend… / Lift suspension per user row (the rest is on Manage user).
+  const keyOf = table.keyOf || byUid;
+  const rowActions = useMemo(() => {
+    if (type === "users") {
+      return (row) => (
+        <UserRowActions row={row} onChanged={(record) => updateRow(keyOf(row), { suspended: record?.suspended === true })} />
+      );
+    }
+    return hasRecordActions(type)
+      ? (row) => (
+          <RecordActions type={type} row={row} name={rowName(row)} onChanged={(patch) => updateRow(keyOf(row), patch)} onRemoved={() => removeRow(keyOf(row))} />
+        )
+      : undefined;
+  }, [type, keyOf, updateRow, removeRow]);
+
   if (loading) {
     return (
       <CContainer fluid className="d-flex justify-content-center align-items-center" style={{ height: "80vh" }}>
@@ -78,11 +109,12 @@ const MasterTable = ({ type }) => {
         caption={table.title}
         columns={table.columns}
         rows={rows}
-        rowKey={table.keyOf || byUid}
+        rowKey={keyOf}
         filters={filters}
         onFiltersChange={setFilters}
         onScroll={loadIfNearBottom}
         onRowClick={onRowClick}
+        rowActions={rowActions}
       />
       <div className="d-flex align-items-center gap-3 py-2 small text-medium-emphasis" role="status">
         <span>

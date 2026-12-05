@@ -13,6 +13,7 @@ import {
   CContainer,
 } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
+import { toast } from "react-toastify";
 import { getSingleBookings } from "../../utils/Functions/Bookings/getSingleBooking";
 import { getStatusColor } from "../../utils/Functions/Others/getColor";
 import { manageBookings } from "../../utils/Functions/Bookings/ManageBookings/manageBookings";
@@ -24,6 +25,7 @@ const AllBookings = () => {
   const [allBooking, setAllBookings] = useState();
   const [bookinguid, setBookingUid] = useState();
   const [verifying, setVerifying] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -32,12 +34,15 @@ const AllBookings = () => {
 
   useEffect(() => {
     let active = true;
+    setLoadError("");
     (async () => {
       try {
         const res = await getSingleBookings(type, uid);
-        if (active) setAllBookings(res);
+        if (!active) return;
+        if (res) setAllBookings(res);
+        else setLoadError("Booking not found.");
       } catch (err) {
-        console.log(err);
+        if (active) setLoadError(err?.message || "We couldn't load this booking.");
       }
     })();
     return () => {
@@ -56,8 +61,9 @@ const AllBookings = () => {
           bookingStatus: status,
         }));
       }
+      toast.success(`Booking ${status.toLowerCase()}.`);
     } catch (err) {
-      alert(err);
+      toast.error(err?.message || "We couldn't update this booking.");
     }
   };
 
@@ -71,7 +77,7 @@ const AllBookings = () => {
       const fresh = await getSingleBookings(type, uid);
       setAllBookings(fresh || { ...allBooking, verified: next });
     } catch (err) {
-      alert(err.message || err);
+      toast.error(err?.message || "We couldn't update verification.");
     } finally {
       setVerifying(false);
     }
@@ -115,7 +121,10 @@ const AllBookings = () => {
             color="danger"
             onClick={() => updateStatus("CANCELED", bookinguid)}
           >
-            Cancel
+            Cancel booking
+          </CButton>
+          <CButton color="secondary" variant="outline" onClick={() => setVisible(false)}>
+            Keep current status
           </CButton>
         </CModalFooter>
       </CModal>
@@ -159,6 +168,10 @@ const AllBookings = () => {
             </div>
           </CCardBody>
         </CCard>
+      ) : loadError ? (
+        <p className="text-danger py-3" role="alert">
+          {loadError}
+        </p>
       ) : (
         <CContainer
           fluid

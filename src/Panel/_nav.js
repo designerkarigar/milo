@@ -9,6 +9,7 @@ import {
   cilChildFriendly,
   cilBusAlt,
   cilUser,
+  cilHistory,
   cilList,
   cilLocationPin,
   cilImage,
@@ -159,6 +160,12 @@ export const getNavConfig = (role) => {
       name: "Support view",
       to: "/dashboard/support-view",
       icon: <CIcon icon={cilUser} customClassName="nav-icon" />,
+    },
+    {
+      component: CNavItem,
+      name: "Activity log",
+      to: "/dashboard/activity",
+      icon: <CIcon icon={cilHistory} customClassName="nav-icon" />,
     },
     {
       component: CNavGroup,

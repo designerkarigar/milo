@@ -32,6 +32,25 @@
   overflow-wrap: anywhere;
 }
 
+/* Row actions stay pinned to the right edge when the columns are wider than the box, so they're never scrolled away. */
+.admin-data-table .adt-actions {
+  position: sticky;
+  right: 0;
+  max-width: none;
+  white-space: nowrap;
+  box-shadow: inset 1px 0 0 var(--cui-border-color, #d8dbe0);
+}
+
+.admin-data-table tbody td.adt-actions {
+  z-index: 0;
+  background: var(--cui-body-bg, #fff);
+}
+
+/* Header + filter cells of the actions column are sticky on both axes: keep them above the body cells. */
+.admin-data-table thead .adt-actions {
+  z-index: 2;
+}
+
 .admin-data-table tr.adt-clickable {
   cursor: pointer;
 }

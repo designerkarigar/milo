@@ -1,22 +1,17 @@
-import axios from "axios";
-import { BaseUrl } from "../../Constants/Url";
-import { apiErrorMessage } from "../Api/apiClient";
+import { apiClient, apiErrorMessage, responseBody } from "../Api/apiClient";
 
+const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
+
+/** One booking (GET /bookings/{serviceType}/{uid}), or undefined when there is none. Throws with the API's message. */
 export const getSingleBookings = async (serviceType, UID) => {
-  const idToken = localStorage.getItem("idToken");
-
-  const config = {
-    headers: {
-      token: idToken,
-    },
-  };
+  let body;
   try {
-    const bookings = await axios.get(
-      BaseUrl + `/bookings/${serviceType}/${UID}`,
-      config
+    body = responseBody(
+      await apiClient.get(`/bookings/${encodeURIComponent(serviceType)}/${encodeURIComponent(UID)}`)
     );
-    return bookings.data.response.record[0];
   } catch (err) {
-    throw new Error(apiErrorMessage(err, "Something went wrong. Please try again."));
+    throw new Error(apiErrorMessage(err, FALLBACK_MESSAGE));
   }
+  if (body?.status === "error") throw new Error(body.message || FALLBACK_MESSAGE);
+  return Array.isArray(body?.record) ? body.record[0] : undefined;
 };

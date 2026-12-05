@@ -66,6 +66,12 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 
+// Private pet-services documents (registration certificates, ID proofs…) live in a separate, non-public bucket.
+// Storage rules let a member write only under pet-docs/<own uid>/ and allow no client reads: documents are opened
+// through the API's short-lived signed links (getDocumentUrl).
+export const PRIVATE_DOCS_BUCKET = process.env.REACT_APP_PRIVATE_DOCS_BUCKET || "milo-private-docs";
+export const privateDocsStorage = getStorage(app, `gs://${PRIVATE_DOCS_BUCKET}`);
+
 // Import diagnostics (runs automatically in development)
 if (process.env.NODE_ENV === "development") {
     import("./utils/firebaseDiagnostics");

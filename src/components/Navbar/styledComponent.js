@@ -74,8 +74,8 @@ export const StyledNavbar = styled.div`
   }
   /* The menu sits 20px below "Services" (.drop-down margin-top). Extend the item's hover area over that gap (and take
      the space back with a negative margin so the header doesn't grow); otherwise the pointer leaves the item on its
-     way down, the menu fades out and its first entry can't be clicked. (The only <li> in the bar is "Services".) */
-  .nav-bar > li {
+     way down, the menu fades out and its first entry can't be clicked. */
+  .nav-bar > .nav-services {
     padding-bottom: 20px;
     margin-bottom: -20px;
   }
@@ -101,6 +101,7 @@ export const StyledNavbar = styled.div`
   }
 
   .drop-list-item {
+    display: block; /* fills its <li> row so the whole row is the hover/click target */
     padding: 10px 15px;
     &:hover {
       background-color: rgb(0, 102, 186, 0.7);
@@ -193,6 +194,16 @@ export const StyledNavbar = styled.div`
     }
   }
 
+  /* The burger and the mobile-menu close are <button>s: reset the browser button look. */
+  .burger-icon,
+  .close {
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    line-height: 0;
+  }
+
   .burger-icon {
     height: 100%;
     width: 20px;
@@ -234,6 +245,7 @@ export const StyledNavbar = styled.div`
 
     .res-list {
       width: 100%;
+      list-style: none;
       display: flex;
       flex-direction: column;
       justify-content: center;

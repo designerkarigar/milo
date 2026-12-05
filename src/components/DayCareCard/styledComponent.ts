@@ -83,6 +83,20 @@ export const StyledDayCareCard = styled.div`
     line-height: 1.3;
   }
 
+  /* The card opens from its title button (keyboard / screen readers); the whole card stays clickable for mice. */
+  .card-title-button {
+    all: unset;
+    cursor: pointer;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .card-title-button:focus-visible {
+    outline: 3px solid #0066ba;
+    outline-offset: 3px;
+  }
+
+
   .card-owner {
     font-family: Quicksand;
     font-size: 0.9rem;

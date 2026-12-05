@@ -68,7 +68,10 @@ const SupportView = () => {
           <FadeLoader color="#00a3da" />
         </div>
       ) : null}
-      {view?.notFound ? <CAlert color="danger">No user with userName “{view.userName}”.</CAlert> : null}
+      {view?.notFound ? (
+        // A failed profile read (permissions, network) is not the same as "no such user" — say which it was.
+        <CAlert color="danger">{view.profile?.error ? `Couldn't load “${view.userName}”: ${view.profile.error}` : `No user with userName “${view.userName}”.`}</CAlert>
+      ) : null}
       {view && !view.notFound ? (
         <>
           <CCard className="mb-3">

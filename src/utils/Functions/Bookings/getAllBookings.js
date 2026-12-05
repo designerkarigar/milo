@@ -20,6 +20,7 @@ export const getAllBookings = async (serviceType, serviceUID) => {
       time: data.bookingTime,
       uid: data.uid,
       date: data.date,
+      verified: data.verified === true,
     }));
   } catch (err) {
     throw new Error(apiErrorMessage(err, "We couldn't load bookings."));
@@ -35,6 +36,7 @@ const mapBookingRow = (data) => ({
   time: data.bookingTime,
   uid: data.uid,
   date: data.date,
+  verified: data.verified === true,
 });
 
 export const getAllBookingsPaginated = async (pageNo = 0, pageSize = 50) => {

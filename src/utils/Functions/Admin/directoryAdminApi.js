@@ -1,11 +1,10 @@
-import { apiClient, apiErrorMessage, assertOk } from "../Api/apiClient";
 import { fetchEntireCollection } from "../Api/fetchEntireCollection";
 import { itemToForm, updateItem } from "../Market/marketApi";
 
 /**
  * Admin tables for directories that had no dashboard view: activists and pet shops (market).
  * Config-driven: `columns` are [header, (record) => text]; `search` lists the text the filter matches.
- * Verification uses PUT /admin/verify/{type}?uid&verified[&reason] (the owner is notified; a reason is sent on reject).
+ * Verify / unverify / delete live in adminRecordActions.js (shared with the other Master Controls lists).
  */
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(", ") : v || "");
 const place = (r) => [r.location?.city, r.location?.state].filter(Boolean).join(", ");
@@ -65,14 +64,3 @@ export const matchesSearch = (key, record, text) => {
 
 /** Admin hides (INACTIVE) or re-lists (ACTIVE) a catalog item, keeping its other fields. */
 export const setCatalogItemListed = (item, listed) => updateItem(item.uid, { ...itemToForm(item), status: listed ? "ACTIVE" : "INACTIVE" });
-
-export const setVerified = async (key, uid, verified, reason) => {
-  const params = { uid, verified: String(Boolean(verified)) };
-  if (!verified && String(reason || "").trim()) params.reason = String(reason).trim();
-  try {
-    const response = await apiClient.put(`/admin/verify/${ADMIN_DIRECTORIES[key].verifyType}`, null, { params });
-    assertOk(response, "We couldn't update verification.");
-  } catch (err) {
-    throw new Error(apiErrorMessage(err, "We couldn't update verification."));
-  }
-};

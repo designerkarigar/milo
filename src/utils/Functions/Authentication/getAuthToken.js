@@ -5,7 +5,7 @@ const STORED_TOKEN_KEY = "idToken";
 const AUTH_READY_TIMEOUT_MS = 5000;
 
 /** Session token persisted by both login flows; "0" is the logged-out marker. */
-const readStoredToken = () => {
+export const readStoredToken = () => {
   const token = localStorage.getItem(STORED_TOKEN_KEY);
   return token && token !== "0" ? token : null;
 };
@@ -21,7 +21,7 @@ const decodeJwtPayload = (token) => {
 };
 
 /** Admin panel sessions use Cognito tokens; the backend reads the admin role from their claims. */
-const isCognitoToken = (token) => {
+export const isCognitoToken = (token) => {
   const issuer = decodeJwtPayload(token)?.iss;
   return typeof issuer === "string" && issuer.includes("cognito-idp");
 };

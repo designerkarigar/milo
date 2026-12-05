@@ -32,7 +32,7 @@ const DayCareCard = ({ creche, onClick, onLoginRequired }) => {
   const imageUrl = getImageUrl();
   const location = creche.location?.city || creche.location?.address || "N/A";
   const price = creche.pricingPerHour ? `₹${creche.pricingPerHour}/hr` : "N/A";
-  const rating = creche.summary?.rating || 0;
+  const rating = Number(creche.summary?.rating) || 0;
   const totalReviews = creche.summary?.totalReviews || 0;
 
   return (
@@ -50,7 +50,18 @@ const DayCareCard = ({ creche, onClick, onLoginRequired }) => {
         )}
       </div>
       <div className="card-content">
-        <h3 className="card-title">{creche.crecheName || "Unnamed Daycare"}</h3>
+        <h3 className="card-title">
+          <button
+            type="button"
+            className="card-title-button"
+            onClick={(e) => {
+              e.stopPropagation(); // the card's own click handler would open it a second time
+              onClick?.();
+            }}
+          >
+            {creche.crecheName || "Unnamed Daycare"}
+          </button>
+        </h3>
         <p className="card-owner">Owner: {creche.ownerName || "N/A"}</p>
         <div className="card-location">
           <span>📍</span>
@@ -76,7 +87,7 @@ const DayCareCard = ({ creche, onClick, onLoginRequired }) => {
             )}
           </div>
         )}
-        <button className="book-now-button" onClick={handleBookNow}>
+        <button type="button" className="book-now-button" onClick={handleBookNow}>
           Book Now
         </button>
       </div>

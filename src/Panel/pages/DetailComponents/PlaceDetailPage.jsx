@@ -16,6 +16,7 @@ import {
 } from "@coreui/react";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { useImageModal, formatDate } from "./CommonDetailUtils";
 import { updatePlace } from "../../../utils/Functions/places/updatePlace";
 import { resolveS3UrlForDisplay } from "../../../utils/Functions/Others/resolveS3Url";
@@ -93,7 +94,8 @@ const DetailRow = ({ label, children }) => (
   </div>
 );
 
-const PlaceDetailPage = ({ data: initialData }) => {
+/** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
+const PlaceDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
   const navigate = useNavigate();
   const { openImageModal, ImageModal } = useImageModal();
   const [isEditMode, setIsEditMode] = useState(false);
@@ -125,10 +127,10 @@ const PlaceDetailPage = ({ data: initialData }) => {
     if (!window.confirm(confirmMsg)) return;
     try {
       await updatePlace(initialData.uid, { status: nextStatus });
-      alert("Place Verification Updated");
-      window.location.reload();
+      toast.success(nextStatus === "PUBLISHED" ? "Place verified and published." : "Place moved back to Pending Review.");
+      await onChanged();
     } catch (err) {
-      alert(err.message || err);
+      toast.error(err.message || "We couldn't update this place.");
     }
   };
 
@@ -164,7 +166,7 @@ const PlaceDetailPage = ({ data: initialData }) => {
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.placeType) {
-      alert("Name and Place Type are required.");
+      toast.error("Name and Place Type are required.");
       return;
     }
 
@@ -174,7 +176,7 @@ const PlaceDetailPage = ({ data: initialData }) => {
       attributes = formData.attributes.trim() ? JSON.parse(formData.attributes) : {};
       openingHours = parseOpeningHours(formData.openingHours, initialData.openingHours);
     } catch (e) {
-      alert("Attributes / Opening Hours must be valid JSON: " + e.message);
+      toast.error("Attributes / Opening Hours must be valid JSON: " + e.message);
       return;
     }
 
@@ -209,17 +211,19 @@ const PlaceDetailPage = ({ data: initialData }) => {
     if (formData.source) payload.source = formData.source;
     if (formData.priceLevel !== "") payload.priceLevel = Number(formData.priceLevel);
     if (photosChanged) {
-      payload.photos = photos.map(({ url, isProfile }) => ({ url, isProfile: !!isProfile }));
+      // The API stores each photo object as sent (photos replace the whole list), so keep every stored field
+      // (attribution, ID-proof flag, …) and change only which one is the profile photo.
+      payload.photos = photos.map((photo) => ({ ...photo, isProfile: !!photo.isProfile }));
     }
 
     try {
       setLoading(true);
       await updatePlace(initialData.uid, payload);
-      alert("Place details updated successfully!");
+      toast.success("Place details updated.");
       setIsEditMode(false);
-      window.location.reload();
+      await onChanged();
     } catch (error) {
-      alert("Error updating place details: " + error.message);
+      toast.error("Error updating place details: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -356,16 +360,16 @@ const PlaceDetailPage = ({ data: initialData }) => {
                       <>
                         <CRow>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Name *</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="place-name">Name *</CFormLabel>
+                            <CFormInput id="place-name"
                               type="text"
                               value={formData.name}
                               onChange={(e) => handleInputChange("name", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Place Type *</CFormLabel>
-                            <CFormSelect
+                            <CFormLabel htmlFor="place-place-type">Place Type *</CFormLabel>
+                            <CFormSelect id="place-place-type"
                               value={formData.placeType}
                               onChange={(e) => handleInputChange("placeType", e.target.value)}
                             >
@@ -380,16 +384,16 @@ const PlaceDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Category</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="place-category">Category</CFormLabel>
+                            <CFormInput id="place-category"
                               type="text"
                               value={formData.category}
                               onChange={(e) => handleInputChange("category", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Price Level</CFormLabel>
-                            <CFormSelect
+                            <CFormLabel htmlFor="place-price-level">Price Level</CFormLabel>
+                            <CFormSelect id="place-price-level"
                               value={formData.priceLevel}
                               onChange={(e) => handleInputChange("priceLevel", e.target.value)}
                             >
@@ -404,8 +408,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Status</CFormLabel>
-                            <CFormSelect
+                            <CFormLabel htmlFor="place-status">Status</CFormLabel>
+                            <CFormSelect id="place-status"
                               value={formData.status}
                               onChange={(e) => handleInputChange("status", e.target.value)}
                             >
@@ -417,8 +421,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                             </CFormSelect>
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Source</CFormLabel>
-                            <CFormSelect
+                            <CFormLabel htmlFor="place-source">Source</CFormLabel>
+                            <CFormSelect id="place-source"
                               value={formData.source}
                               onChange={(e) => handleInputChange("source", e.target.value)}
                             >
@@ -433,8 +437,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow>
                           <CCol xs={12} className="mb-3">
-                            <CFormLabel>Description</CFormLabel>
-                            <CFormTextarea
+                            <CFormLabel htmlFor="place-description">Description</CFormLabel>
+                            <CFormTextarea id="place-description"
                               value={formData.description}
                               onChange={(e) => handleInputChange("description", e.target.value)}
                               rows={4}
@@ -482,14 +486,15 @@ const PlaceDetailPage = ({ data: initialData }) => {
                   <>
                     <div className="mb-3">
                       <CFormSwitch
+                        id="place-pet-friendly"
                         label="Pet Friendly"
                         checked={formData.petFriendly}
                         onChange={(e) => handleInputChange("petFriendly", e.target.checked)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Pet Policy</CFormLabel>
-                      <CFormSelect
+                      <CFormLabel htmlFor="place-pet-policy">Pet Policy</CFormLabel>
+                      <CFormSelect id="place-pet-policy"
                         value={formData.petPolicy}
                         onChange={(e) => handleInputChange("petPolicy", e.target.value)}
                       >
@@ -502,8 +507,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                       </CFormSelect>
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Pet Size Limit</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="place-pet-size-limit">Pet Size Limit</CFormLabel>
+                      <CFormInput id="place-pet-size-limit"
                         type="text"
                         value={formData.petSizeLimit}
                         onChange={(e) => handleInputChange("petSizeLimit", e.target.value)}
@@ -511,8 +516,10 @@ const PlaceDetailPage = ({ data: initialData }) => {
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Pet Amenities</CFormLabel>
-                      <div>
+                      <div className="form-label" id="place-pet-amenities">
+                        Pet Amenities
+                      </div>
+                      <div role="group" aria-labelledby="place-pet-amenities">
                         {PET_AMENITIES.map((a) => (
                           <CFormCheck
                             key={a}
@@ -566,32 +573,32 @@ const PlaceDetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Phone</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="place-phone">Phone</CFormLabel>
+                      <CFormInput id="place-phone"
                         type="text"
                         value={formData.contact.phone}
                         onChange={(e) => handleNestedChange("contact", "phone", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Email</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="place-email">Email</CFormLabel>
+                      <CFormInput id="place-email"
                         type="email"
                         value={formData.contact.email}
                         onChange={(e) => handleNestedChange("contact", "email", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Website</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="place-website">Website</CFormLabel>
+                      <CFormInput id="place-website"
                         type="text"
                         value={formData.website}
                         onChange={(e) => handleInputChange("website", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Opening Hours</CFormLabel>
-                      <CFormTextarea
+                      <CFormLabel htmlFor="place-opening-hours">Opening Hours</CFormLabel>
+                      <CFormTextarea id="place-opening-hours"
                         value={formData.openingHours}
                         onChange={(e) => handleInputChange("openingHours", e.target.value)}
                         rows={3}
@@ -601,16 +608,16 @@ const PlaceDetailPage = ({ data: initialData }) => {
                     {(formData.placeType === "EVENT" || formData.startDate || formData.endDate) && (
                       <CRow>
                         <CCol xs={6} className="mb-3">
-                          <CFormLabel>Start Date</CFormLabel>
-                          <CFormInput
+                          <CFormLabel htmlFor="place-start-date">Start Date</CFormLabel>
+                          <CFormInput id="place-start-date"
                             type="text"
                             value={formData.startDate}
                             onChange={(e) => handleInputChange("startDate", e.target.value)}
                           />
                         </CCol>
                         <CCol xs={6} className="mb-3">
-                          <CFormLabel>End Date</CFormLabel>
-                          <CFormInput
+                          <CFormLabel htmlFor="place-end-date">End Date</CFormLabel>
+                          <CFormInput id="place-end-date"
                             type="text"
                             value={formData.endDate}
                             onChange={(e) => handleInputChange("endDate", e.target.value)}
@@ -661,8 +668,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                   <>
                     {LOCATION_FIELDS.map((field) => (
                       <div className="mb-3" key={field}>
-                        <CFormLabel>{field === "zip" ? "Zip Code" : humanizeEnum(field)}</CFormLabel>
-                        <CFormInput
+                        <CFormLabel htmlFor={`place-location-${field}`}>{field === "zip" ? "Zip Code" : humanizeEnum(field)}</CFormLabel>
+                        <CFormInput id={`place-location-${field}`}
                           type="text"
                           value={formData.location?.[field] || ""}
                           onChange={(e) => handleNestedChange("location", field, e.target.value)}
@@ -671,8 +678,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                     ))}
                     <CRow>
                       <CCol xs={6} className="mb-3">
-                        <CFormLabel>Latitude</CFormLabel>
-                        <CFormInput
+                        <CFormLabel htmlFor="place-latitude">Latitude</CFormLabel>
+                        <CFormInput id="place-latitude"
                           type="number"
                           step="any"
                           value={formData.location?.lat ?? ""}
@@ -680,8 +687,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                         />
                       </CCol>
                       <CCol xs={6} className="mb-3">
-                        <CFormLabel>Longitude</CFormLabel>
-                        <CFormInput
+                        <CFormLabel htmlFor="place-longitude">Longitude</CFormLabel>
+                        <CFormInput id="place-longitude"
                           type="number"
                           step="any"
                           value={formData.location?.long ?? ""}
@@ -716,8 +723,8 @@ const PlaceDetailPage = ({ data: initialData }) => {
                   </div>
                 ) : (
                   <div className="mb-3">
-                    <CFormLabel>Attributes (JSON)</CFormLabel>
-                    <CFormTextarea
+                    <CFormLabel htmlFor="place-attributes">Attributes (JSON)</CFormLabel>
+                    <CFormTextarea id="place-attributes"
                       value={formData.attributes}
                       onChange={(e) => handleInputChange("attributes", e.target.value)}
                       rows={6}

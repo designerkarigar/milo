@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CButton, CContainer } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
+import { toast } from "react-toastify";
 import { getAllBookingsPaginated } from "../../utils/Functions/Bookings/getAllBookings";
 import { allBookingColumn } from "./utils/Column.js";
 import { allBookingFilter } from "./utils/Filters";
 import { AdminDataTable } from "../components/AdminDataTable/AdminDataTable";
 import { initialFilters } from "../components/AdminDataTable/filterRows";
+import BookingRowActions from "../components/BookingRowActions/BookingRowActions";
 
 const PAGE_SIZE = 50;
 
@@ -31,7 +33,9 @@ const AllBookingsTable = () => {
       } catch (err) {
         setLoading(false);
         setInitialLoad(false);
-        alert(err);
+        setData([]);
+        setHasMore(false);
+        toast.error(err?.message || "We couldn't load bookings.");
       }
     })();
   }, [pageNo]);
@@ -39,11 +43,16 @@ const AllBookingsTable = () => {
   const onRowClick = useCallback((row) => {
     const type = row.serviceType;
     if (!type) {
-      alert("This booking has no service type, so its details cannot be opened.");
+      toast.error("This booking has no service type, so its details cannot be opened.");
       return;
     }
-    navigate(`/dashboard/bookingDetail?type=${type}&uid=${row.uid}`);
+    navigate(`/dashboard/bookingDetail?type=${encodeURIComponent(type)}&uid=${encodeURIComponent(row.uid)}`);
   }, [navigate]);
+
+  const rowActions = useCallback(
+    (row) => <BookingRowActions booking={row} onChanged={(patch) => setData((prev) => prev.map((r) => (r.uid === row.uid ? { ...r, ...patch } : r)))} />,
+    [],
+  );
 
   if (initialLoad) {
     return (
@@ -88,6 +97,7 @@ const AllBookingsTable = () => {
         filters={filters}
         onFiltersChange={setFilters}
         onRowClick={onRowClick}
+        rowActions={rowActions}
         loading={loading}
         emptyText="No bookings on this page."
       />

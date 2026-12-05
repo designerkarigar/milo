@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledVetDetailModal } from "./styledComponent";
@@ -20,6 +20,13 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
     onClose();
     navigate("/vet-booking-checkout", { state: { vet } });
   };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !vet) return null;
 
   const getImageUrl = () => {
@@ -31,20 +38,22 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
   };
 
   const location = vet.location || {};
-  const rating = vet.summary?.rating || 0;
+  const rating = Number(vet.summary?.rating) || 0;
   const totalReviews = vet.summary?.totalReviews || 0;
+  // Extra photos (ID proofs are private); the section only appears when there is more than the cover.
+  const gallery = (vet.photos || []).filter((p) => !p.isIdProof);
   const totalRatings = vet.summary?.totalRatings || 0;
 
   return (
     <StyledVetDetailModal>
       <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-          <button className="close-button" onClick={onClose}>
+        <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="vet-detail-title" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="close-button" onClick={onClose} aria-label="Close">
             <CloseIcon />
           </button>
 
           <div className="modal-header">
-            <h2>{vet.name || "Vet Details"}</h2>
+            <h2 id="vet-detail-title">{vet.name || "Vet Details"}</h2>
             {vet.clinicName && <p className="clinic-name">{vet.clinicName}</p>}
             {vet.verified && (
               <span className="verified-badge">✓ Verified</span>
@@ -201,13 +210,11 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
             )}
 
             {/* Additional Photos */}
-            {vet.photos && vet.photos.length > 1 && (
+            {gallery.length > 1 && (
               <div className="detail-section">
                 <h3>Photos</h3>
                 <div className="photos-grid">
-                  {vet.photos
-                    .filter((p) => !p.isIdProof)
-                    .map((item, idx) => (
+                  {gallery.map((item, idx) => (
                       <div key={idx} className="photo-item">
                         <img src={item.url} alt={`${vet.name} (${idx + 1})`} />
                       </div>
@@ -224,7 +231,7 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
 
             {/* Book Now Button */}
             <div className="detail-section">
-              <button className="book-now-button" onClick={handleBookNow}>
+              <button type="button" className="book-now-button" onClick={handleBookNow}>
                 Book Now
               </button>
             </div>

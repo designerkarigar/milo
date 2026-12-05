@@ -55,15 +55,17 @@ export const SEO = ({
     updateMetaTag("twitter:description", description);
     updateMetaTag("twitter:image", image);
 
-    // Add structured data (JSON-LD)
+    // Structured data (JSON-LD) belongs to this page only: replace it, or drop the previous page's.
+    let script = document.querySelector('script[type="application/ld+json"]') as HTMLScriptElement | null;
     if (structuredData) {
-      let script = document.querySelector('script[type="application/ld+json"]') as HTMLScriptElement;
       if (!script) {
         script = document.createElement("script");
         script.type = "application/ld+json";
         document.head.appendChild(script);
       }
       script.textContent = JSON.stringify(structuredData);
+    } else if (script) {
+      script.remove();
     }
 
     // Canonical URL

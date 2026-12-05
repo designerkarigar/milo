@@ -1,6 +1,8 @@
 import {
+  CLAIM_CLOSE_REASON_MAX,
   ClaimsSentUnavailableError,
   acceptMatchRequest,
+  closeClaimAsAdmin,
   createFoundPetMatchRequest,
   fetchAllClaimsAsAdmin,
   fetchIncomingMatchRequests,
@@ -11,7 +13,7 @@ import {
 } from "./lostFoundMatchRequestApi";
 import { filterActiveLostReports, getClaimRequestId, normalizeMatchRequestRow, normalizeMatchRequestStatus } from "./lostFoundMatchRequestUtils";
 import { apiClient } from "../Api/apiClient";
-import { httpError, missingRouteError, okResponse } from "../../../testSupport/apiResponses";
+import { errorResponse, httpError, missingRouteError, okResponse } from "../../../testSupport/apiResponses";
 
 jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule());
 jest.mock("../Others/resolveS3Url", () => ({ resolveS3UrlForDisplay: (u) => u, parseAwsS3HttpUrlToObjectKey: () => null }));
@@ -80,6 +82,22 @@ describe("claim API", () => {
     expect(apiClient.patch.mock.calls[1][1]).toEqual({ status: "REJECTED" });
     await patchClaimRequestStatus("c1", " accepted ");
     expect(apiClient.patch.mock.calls[2][1]).toEqual({ status: "ACCEPTED" });
+  });
+
+  it("admin close: needs an id and a reason (≤ 500); sends CANCELLED + the trimmed reason; surfaces API errors", async () => {
+    await expect(closeClaimAsAdmin("", "x")).rejects.toThrow("Missing claim id");
+    await expect(closeClaimAsAdmin("c1", "  ")).rejects.toThrow("Give a reason for closing this claim.");
+    await expect(closeClaimAsAdmin("c1", "x".repeat(CLAIM_CLOSE_REASON_MAX + 1))).rejects.toThrow("under 500 characters");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    apiClient.patch.mockResolvedValueOnce(okResponse({ _id: "c 1", status: "CANCELLED" }));
+    await expect(closeClaimAsAdmin("c 1", " Fake claim ")).resolves.toEqual({ _id: "c 1", status: "CANCELLED" });
+    expect(apiClient.patch.mock.calls[0].slice(0, 2)).toEqual(["/claim-requests/c%201", { status: "CANCELLED", reason: "Fake claim" }]);
+    apiClient.patch.mockResolvedValueOnce(errorResponse("A REJECTED claim request can't be closed"));
+    await expect(closeClaimAsAdmin("c1", "r")).rejects.toThrow("A REJECTED claim request can't be closed");
+    apiClient.patch.mockRejectedValueOnce(httpError(403, { message: "Only admins can close a claim request" }));
+    await expect(closeClaimAsAdmin("c1", "r")).rejects.toThrow("Only admins can close a claim request");
+    apiClient.patch.mockRejectedValueOnce(new Error(""));
+    await expect(closeClaimAsAdmin("c1", "r")).rejects.toThrow("We couldn't close this claim.");
   });
 
   it("error messages from the body, the nested response, or the error itself", () => {

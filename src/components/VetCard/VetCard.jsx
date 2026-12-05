@@ -32,7 +32,7 @@ const VetCard = ({ vet, onClick, onLoginRequired }) => {
   const imageUrl = getImageUrl();
   const location = vet.location?.city || vet.location?.address || "N/A";
   const fee = vet.consultationFee ? `₹${vet.consultationFee}` : "N/A";
-  const rating = vet.summary?.rating || 0;
+  const rating = Number(vet.summary?.rating) || 0;
   const totalReviews = vet.summary?.totalReviews || 0;
   const experience = vet.yearsOfExperience ? `${vet.yearsOfExperience} years` : "N/A";
   const specialization = vet.specializations || "General Vet";
@@ -52,7 +52,18 @@ const VetCard = ({ vet, onClick, onLoginRequired }) => {
         )}
       </div>
       <div className="card-content">
-        <h3 className="card-title">{vet.name || "Unnamed Vet"}</h3>
+        <h3 className="card-title">
+          <button
+            type="button"
+            className="card-title-button"
+            onClick={(e) => {
+              e.stopPropagation(); // the card's own click handler would open it a second time
+              onClick?.();
+            }}
+          >
+            {vet.name || "Unnamed Vet"}
+          </button>
+        </h3>
         {vet.clinicName && (
           <p className="card-clinic">{vet.clinicName}</p>
         )}
@@ -85,7 +96,7 @@ const VetCard = ({ vet, onClick, onLoginRequired }) => {
             )}
           </div>
         )}
-        <button className="book-now-button" onClick={handleBookNow}>
+        <button type="button" className="book-now-button" onClick={handleBookNow}>
           Book Now
         </button>
       </div>

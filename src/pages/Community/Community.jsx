@@ -125,8 +125,9 @@ const MyPosts = ({ refreshKey }) => {
   const [posts, setPosts] = useState(null);
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(() => {
-    setPosts(null);
+  // `silent`: refresh after a delete — keep the current posts on screen instead of "Loading…".
+  const load = useCallback(({ silent = false } = {}) => {
+    if (!silent) setPosts(null);
     fetchMyZeals()
       .then(setPosts)
       .catch((error) => {
@@ -145,7 +146,7 @@ const MyPosts = ({ refreshKey }) => {
     try {
       await deleteZeal(post.uid);
       toast.success("Post deleted.");
-      load();
+      load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

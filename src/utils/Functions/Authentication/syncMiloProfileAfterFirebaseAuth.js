@@ -2,6 +2,7 @@ import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
 import { isValid } from "../Others/isValid";
 import { SetValueInLocalStorage, Union } from "../Others/Setter_GetterLocalStorage";
+import { announceIfRecordSuspended } from "../Users/accountSuspension";
 
 function splitDisplayName(displayName) {
   const trimmed = (displayName || "").trim();
@@ -89,6 +90,9 @@ export async function syncMiloProfileAfterFirebaseAuth(user) {
       throw new Error("Unable to load account after registration.");
     }
   }
+
+  // A suspended member whose session outlived the Firebase block (ID tokens last up to an hour) sees the notice.
+  announceIfRecordSuspended(record);
 
   if (record.userName != null && record.userName !== "") {
     localStorage.setItem("username", record.userName);

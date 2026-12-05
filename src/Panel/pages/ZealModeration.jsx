@@ -2,7 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CBadge, CButton, CButtonGroup, CCard, CCardBody, CCardFooter, CCol, CContainer, CFormTextarea, CRow } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
 import { toast } from "react-toastify";
-import { MODERATION_ACTIONS, ZEAL_KINDS, deleteZealAsAdmin, fetchAllZeals, moderateZeal, moderationState } from "../../utils/Functions/Admin/zealModerationApi";
+import {
+  MODERATION_ACTIONS,
+  ZEAL_KINDS,
+  deleteZealAsAdmin,
+  fetchAllZeals,
+  fetchZealComments,
+  moderateZeal,
+  moderationState,
+  removeZealComment,
+} from "../../utils/Functions/Admin/zealModerationApi";
 import { resolveS3Url } from "../../utils/Functions/Others/resolveS3Url";
 import { videoSourceOf } from "../../utils/Functions/Zeals/zealsApi";
 import { HlsVideo } from "../../components/HlsVideo";
@@ -20,6 +29,58 @@ const mediaOf = (zeal) => (Array.isArray(zeal.files) ? zeal.files.filter((f) => 
 /** Actions offered for a post in a given state. */
 const actionsFor = (stateKey) => (stateKey === "PUBLISHED" ? ["reject", "block"] : stateKey === "REJECTED" ? ["approve", "unblock"] : ["approve", "reject", "block"]);
 
+/** Members' comments on one post, each removable by the admin (abuse, spam). Loads when opened. */
+const PostComments = ({ kind, zeal, disabled }) => {
+  const [comments, setComments] = useState(null);
+  const [removing, setRemoving] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setComments(await fetchZealComments(kind, zeal.uid));
+    } catch (err) {
+      toast.error(err.message || "We couldn't load comments.");
+      setComments([]);
+    }
+  }, [kind, zeal.uid]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const remove = async (comment) => {
+    if (!window.confirm(`Remove ${comment.userName}'s comment? This can't be undone.`)) return;
+    setRemoving(comment.userName);
+    try {
+      const { alreadyRemoved } = await removeZealComment(kind, zeal.uid, comment.userName);
+      if (alreadyRemoved) toast.info("That comment was already removed.");
+      else toast.success("Comment removed.");
+      await load();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setRemoving("");
+    }
+  };
+
+  if (comments === null) return <p className="small text-medium-emphasis mt-2 mb-0">Loading comments…</p>;
+  if (comments.length === 0) return <p className="small text-medium-emphasis mt-2 mb-0">No comments.</p>;
+  return (
+    <ul className="list-unstyled small mt-2 mb-0" aria-label="Comments">
+      {comments.map((c) => (
+        <li key={c.userName} className="d-flex justify-content-between align-items-start gap-2 border-top py-1">
+          <span>
+            <strong>{c.userName}</strong> <span className="text-medium-emphasis">· {formatDate(c.crdt || c.time)}</span>
+            <span className="d-block">{c.comment}</span>
+          </span>
+          <CButton size="sm" color="danger" variant="ghost" disabled={disabled || Boolean(removing)} aria-label={`Remove ${c.userName}'s comment`} onClick={() => remove(c)}>
+            {removing === c.userName ? "Removing…" : "Remove"}
+          </CButton>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const ZealModeration = () => {
   const [kind, setKind] = useState("IMAGE");
   const [filter, setFilter] = useState("PENDING");
@@ -28,9 +89,11 @@ const ZealModeration = () => {
   const [reasonFor, setReasonFor] = useState(null); // { uid, action }
   const [reason, setReason] = useState("");
   const [fallbackNoticeShown, setFallbackNoticeShown] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(""); // uid of the post whose comments are shown
 
-  const load = useCallback(async () => {
-    setItems(null);
+  // `silent`: refresh after an action — keep the cards (and their video players) on screen instead of the loader.
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setItems(null);
     try {
       setItems(await fetchAllZeals(kind));
     } catch (err) {
@@ -64,7 +127,7 @@ const ZealModeration = () => {
       }
       setReasonFor(null);
       setReason("");
-      await load();
+      await load({ silent: true });
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -87,7 +150,7 @@ const ZealModeration = () => {
     try {
       await deleteZealAsAdmin(kind, zeal.uid);
       toast.success("Post deleted.");
-      await load();
+      await load({ silent: true });
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -181,6 +244,7 @@ const ZealModeration = () => {
                         </div>
                       </form>
                     ) : null}
+                    {commentsOpen === zeal.uid ? <PostComments kind={kind} zeal={zeal} disabled={Boolean(busy)} /> : null}
                   </CCardBody>
                   <CCardFooter className="d-flex flex-wrap gap-2">
                     {actionsFor(state.key).map((action) => (
@@ -190,6 +254,9 @@ const ZealModeration = () => {
                     ))}
                     <CButton size="sm" color="dark" variant="ghost" disabled={Boolean(busy)} onClick={() => remove(zeal)}>
                       Delete
+                    </CButton>
+                    <CButton size="sm" color="secondary" variant="ghost" aria-expanded={commentsOpen === zeal.uid} onClick={() => setCommentsOpen(commentsOpen === zeal.uid ? "" : zeal.uid)}>
+                      {commentsOpen === zeal.uid ? "Hide comments" : `Comments (${Number(zeal.summary?.totalComments) || 0})`}
                     </CButton>
                   </CCardFooter>
                 </CCard>

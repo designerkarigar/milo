@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { StyledDayCare } from "./StyledComponent";
 import NewNavbar from "../../components/Navbar";
@@ -9,9 +9,8 @@ import { LoginModal } from "../../components/LoginModal";
 import { getCreches } from "../../utils/Functions/creche/getCreches";
 import { FadeLoader } from "react-spinners";
 import { SEO } from "../../components/SEO";
-import { useLocation } from "../../utils/hooks/useLocation";
 import { SearchBox } from "../../components/SearchBox";
-import { useCityList } from "../../utils/hooks/useCityList";
+import { useNearbyDirectory } from "../../utils/hooks/useNearbyDirectory";
 
 export const DayCare = () => {
   const structuredData = {
@@ -25,123 +24,11 @@ export const DayCare = () => {
     "description": "Find premium pet daycare creches for your dogs and cats. Safe, comfortable pet boarding with personalized care and dedicated staff.",
     "areaServed": "India"
   };
-  const [creches, setCreches] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(0);
+  const { items: creches, loading, page: currentPage, hasMore, search: handleSearch, nextPage: handleNextPage, prevPage: handlePrevPage } =
+    useNearbyDirectory(getCreches, { errorMessage: "We couldn't load daycares. Please try again later." });
   const [selectedCreche, setSelectedCreche] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [hasTriedFallback, setHasTriedFallback] = useState(false);
-  const [useLocationFilter, setUseLocationFilter] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const cityList = useCityList();
-  const [cityFilter, setCityFilter] = useState(null);
-  const pageSize = 20;
-  
-  // Get user location
-  const { location, isLocationLoading } = useLocation();
-
-  useEffect(() => {
-    // Wait for location to be determined (either loaded or failed) before fetching
-    if (!isLocationLoading) {
-      fetchCreches(currentPage);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, isLocationLoading, searchQuery, cityFilter]);
-
-  // Reset fallback flag only when location changes (not on every page 0 visit)
-  useEffect(() => {
-    // Reset when location becomes available (first time)
-    if (!isLocationLoading && location.lat !== null && location.long !== null) {
-      setHasTriedFallback(false);
-      setUseLocationFilter(true);
-    }
-  }, [isLocationLoading, location.lat, location.long]);
-
-  // Reset to page 0 when search changes
-  useEffect(() => {
-    setCurrentPage(0);
-    setHasTriedFallback(false);
-  }, [searchQuery, cityFilter]);
-
-  const fetchCreches = async (pageNo) => {
-    try {
-      setLoading(true);
-      // Determine if we should use location (only if no city filter is active)
-      const shouldUseLocation = useLocationFilter && location.lat !== null && location.long !== null && !cityFilter;
-      
-      // Check if search query matches a city name (case-insensitive)
-      const isCitySearch = searchQuery && cityList.some(
-        city => city.toLowerCase() === searchQuery.toLowerCase()
-      );
-      
-      // Determine city and search query
-      const city = cityFilter || (isCitySearch ? searchQuery : null);
-      const generalSearch = isCitySearch ? null : searchQuery;
-      
-      // Pass lat and long if available and we want to use location
-      const data = await getCreches(
-        pageNo, 
-        pageSize, 
-        shouldUseLocation ? location.lat : null, 
-        shouldUseLocation ? location.long : null,
-        generalSearch,
-        city
-      );
-      
-      // Fallback logic: if no results found on first page with location, try without location
-      if (data.length === 0 && pageNo === 0 && shouldUseLocation && !hasTriedFallback && !cityFilter && !searchQuery) {
-        setHasTriedFallback(true);
-        setUseLocationFilter(false);
-        // Retry without location filter
-        const fallbackData = await getCreches(pageNo, pageSize, null, null, null, null);
-        setCreches(fallbackData);
-        setHasMore(fallbackData.length === pageSize);
-      } else {
-        setCreches(data);
-        setHasMore(data.length === pageSize);
-      }
-      
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching creches:", error);
-      // If error occurs with location, try fallback
-      if (useLocationFilter && location.lat !== null && location.long !== null && !hasTriedFallback && currentPage === 0 && !cityFilter && !searchQuery) {
-        setHasTriedFallback(true);
-        setUseLocationFilter(false);
-        try {
-          const fallbackData = await getCreches(pageNo, pageSize, null, null, null, null);
-          setCreches(fallbackData);
-          setHasMore(fallbackData.length === pageSize);
-          setLoading(false);
-        } catch (fallbackError) {
-          console.error("Error fetching creches (fallback):", fallbackError);
-          alert("Error loading daycares. Please try again later.");
-          setLoading(false);
-        }
-      } else {
-        alert("Error loading daycares. Please try again later.");
-        setLoading(false);
-      }
-    }
-  };
-
-  // Handle search
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-    
-    // Check if query matches a city
-    const matchedCity = cityList.find(
-      city => city.toLowerCase() === query.toLowerCase()
-    );
-    
-    if (matchedCity) {
-      setCityFilter(matchedCity);
-    } else {
-      setCityFilter(null);
-    }
-  };
 
   const handleCardClick = (creche) => {
     setSelectedCreche(creche);
@@ -151,20 +38,6 @@ export const DayCare = () => {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedCreche(null);
-  };
-
-  const handleNextPage = () => {
-    if (hasMore) {
-      setCurrentPage((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 0) {
-      setCurrentPage((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   };
 
   return (

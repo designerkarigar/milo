@@ -67,6 +67,7 @@ const PUBLIC = [
   "/match-making", "/match-making/requests", "/notifications", "/notifications/open", "/profile", "/favourites", "/search?q=dog",
   "/adoption-requests", "/list-your-business", "/my-listings", "/provider-bookings", `/my-listings/catalog/${enc(ids.market)}`, "/community",
   "/my-pets", "/my-bookings", `/pet/${enc(ids.pet)}`, "/add-pet/capture", "/add-pet/name", "/add-pet/profile", "/booking-checkout", "/vet-booking-checkout",
+  "/pet-insurance", `/pet-insurance/${enc(ids.pet)}`,
   "/this-page-does-not-exist",
 ];
 // Signed-in website pages, audited signed in as a regular member (Firebase email/password through the login popup).
@@ -75,6 +76,7 @@ const MEMBER = [
   "/profile", "/favourites", "/search?q=dog", "/adopt", "/adoption-requests", "/list-your-business", "/my-listings", "/provider-bookings",
   "/community", "/community?tab=reels", "/community?tab=mine", "/my-pets", "/my-bookings", `/pet/${enc(ids.pet)}`, "/add-pet/capture",
   "/lost-found", "/lost-found/report", "/lost-found/match-requests", "/activists", "/vets", "/daycare",
+  "/pet-insurance", `/pet-insurance/${enc(ids.pet)}`, `/pet-insurance/${enc(ids.pet)}?step=insurance`,
 ];
 const ADMIN = [
   "/dashboard", "/dashboard/portal_blogs", "/dashboard/portal_events", "/dashboard/all-vets", "/dashboard/all-creche", "/dashboard/all-serviceProviders",

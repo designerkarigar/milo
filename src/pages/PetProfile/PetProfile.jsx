@@ -42,7 +42,7 @@ const DetailRow = ({
         <strong>{value || "—"}</strong>
       )}
       {canEdit && !isEditing ? (
-        <button type="button" className="edit-btn" onClick={onStartEdit}>
+        <button type="button" className="edit-btn" onClick={onStartEdit} aria-label={`Edit ${label}`}>
           ✎
         </button>
       ) : null}
@@ -63,6 +63,7 @@ const BooleanDetailRow = ({
     <div className="detail-row-right">
       {isEditing ? (
         <select
+          aria-label={label}
           value={value ? "yes" : "no"}
           onChange={(event) => onChange(event.target.value === "yes")}
           className="detail-input"
@@ -74,7 +75,7 @@ const BooleanDetailRow = ({
         <strong>{value ? "Yes" : "No"}</strong>
       )}
       {canEdit && !isEditing ? (
-        <button type="button" className="edit-btn" onClick={onStartEdit}>
+        <button type="button" className="edit-btn" onClick={onStartEdit} aria-label={`Edit ${label}`}>
           ✎
         </button>
       ) : null}
@@ -268,6 +269,7 @@ export const PetProfilePage = () => {
               {!isReadOnly && editableFields.name ? (
                 <input
                   className="name-input"
+                  aria-label="Pet name"
                   value={manualValues.name}
                   onChange={(event) =>
                     setManualValues((prev) => ({ ...prev, name: event.target.value }))
@@ -280,6 +282,7 @@ export const PetProfilePage = () => {
                 <button
                   type="button"
                   className="edit-btn"
+                  aria-label="Edit name"
                   onClick={() => setEditableFields((prev) => ({ ...prev, name: true }))}
                 >
                   ✎
@@ -360,6 +363,7 @@ export const PetProfilePage = () => {
                 <button
                   type="button"
                   className="edit-btn"
+                  aria-label="Edit about"
                   onClick={() =>
                     setEditableFields((prev) => ({ ...prev, description: true }))
                   }
@@ -369,6 +373,7 @@ export const PetProfilePage = () => {
               ) : null}
               {!isReadOnly && editableFields.description ? (
                 <textarea
+                  aria-label="About"
                   value={manualValues.description}
                   onChange={(event) =>
                     setManualValues((prev) => ({

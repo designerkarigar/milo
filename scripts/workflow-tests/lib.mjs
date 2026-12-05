@@ -54,6 +54,7 @@ const firebaseSignIn = async (apiKey, { email, password }) => {
 export const signInPersonas = async ({ api, appRoot, qaAccountsFile }) => {
   const tokens = { admin: null, ownerA: null, ownerB: null };
   const problems = [];
+  const qaAccounts = {};
   try {
     tokens.admin = await resolveAdminToken(api);
   } catch (err) {
@@ -66,11 +67,26 @@ export const signInPersonas = async ({ api, appRoot, qaAccountsFile }) => {
       const accounts = JSON.parse(readFileSync(qaAccountsFile, "utf8")).accounts || [];
       for (const [who, acct] of [["ownerA", accounts[0]], ["ownerB", accounts[1]]]) {
         if (!acct) { problems.push(`${who}: no account in the QA accounts file`); continue; }
+        qaAccounts[who] = { apiKey, acct };
         try { tokens[who] = await firebaseSignIn(apiKey, acct); } catch (err) { problems.push(`${who}: ${err.message}`); }
       }
     }
   } else problems.push("QA accounts: pass --qa-accounts-file=<json { accounts: [{email,password},{email,password}] }>");
-  return { tokens, problems };
+  /**
+   * Signs a QA persona in again (a NEW sign-in, new auth_time) and swaps in the new token.
+   * Resolves { ok: true } or { ok: false, error } with Firebase's error code (e.g. USER_DISABLED). Never prints secrets.
+   */
+  const signInAgain = async (who) => {
+    const entry = qaAccounts[who];
+    if (!entry) return { ok: false, error: "no QA account" };
+    try {
+      tokens[who] = await firebaseSignIn(entry.apiKey, entry.acct);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  };
+  return { tokens, problems, signInAgain };
 };
 
 /** Test context handed to every flow. */

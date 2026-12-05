@@ -189,6 +189,12 @@ export const usersColumn = [
     render: ({ value }) => formatDate(value),
   },
   {
+    header: "Last sign-in",
+    name: "lastLoginAt",
+    defaultFlex: 1.5,
+    render: ({ value, data }) => `${value ? formatDate(value) : "—"}${data?.suspended ? " · Suspended" : ""}`,
+  },
+  {
     header: "Type",
     name: "type",
     defaultFlex: 1.5,

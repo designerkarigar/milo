@@ -10,9 +10,11 @@ const OPERATOR_HINT = { contains: "contains", eq: "equals", gte: "at least", lte
  *
  * columns: [{ name, header, render?: ({ value, data }) => text, minWidth? }]
  * filters / onFiltersChange: controlled list of { name, type, operator, value } (see filterRows.js)
+ * rowActions: optional (row) => node, shown in a trailing "Actions" column (the node must stop its own click
+ *   propagation if the row is clickable — see RecordActions).
  */
 export const AdminDataTable = forwardRef(function AdminDataTable(
-  { columns, rows, rowKey = (r) => r.uid, filters = [], onFiltersChange, onRowClick, onScroll, loading = false, emptyText = "Nothing to show.", caption, height = "72vh" },
+  { columns, rows, rowKey = (r) => r.uid, filters = [], onFiltersChange, onRowClick, onScroll, loading = false, emptyText = "Nothing to show.", caption, height = "72vh", rowActions },
   scrollRef
 ) {
   const visible = useMemo(() => filterRows(rows, columns, filters), [rows, columns, filters]);
@@ -32,6 +34,11 @@ export const AdminDataTable = forwardRef(function AdminDataTable(
                   {c.header}
                 </th>
               ))}
+              {rowActions ? (
+                <th scope="col" className="adt-actions">
+                  Actions
+                </th>
+              ) : null}
             </tr>
             {filters.length ? (
               <tr className="adt-filters">
@@ -51,6 +58,7 @@ export const AdminDataTable = forwardRef(function AdminDataTable(
                     </td>
                   );
                 })}
+                {rowActions ? <td className="adt-actions" /> : null}
               </tr>
             ) : null}
           </thead>
@@ -75,11 +83,12 @@ export const AdminDataTable = forwardRef(function AdminDataTable(
                 {columns.map((c) => (
                   <td key={c.name}>{cellText(c, row)}</td>
                 ))}
+                {rowActions ? <td className="adt-actions">{rowActions(row)}</td> : null}
               </tr>
             ))}
             {!visible.length ? (
               <tr>
-                <td colSpan={columns.length} className="text-center text-medium-emphasis py-4">
+                <td colSpan={columns.length + (rowActions ? 1 : 0)} className="text-center text-medium-emphasis py-4">
                   {loading ? "Loading…" : rows.length ? "No rows match the filters." : emptyText}
                 </td>
               </tr>

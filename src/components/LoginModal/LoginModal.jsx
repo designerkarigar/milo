@@ -15,6 +15,14 @@ import { syncMiloProfileAfterFirebaseAuth } from "../../utils/Functions/Authenti
 import { StyledLoginModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
 
+// Firebase errors caused by the deployment's configuration. Members get a generic message; these go to the console.
+const OPERATOR_HINTS = {
+  "auth/invalid-app-credential":
+    "Firebase app credentials are invalid: check the web app's API key and app id against Firebase Console > Project settings > Your apps.",
+  "auth/app-not-authorized":
+    "This domain isn't authorized for Firebase Authentication: add it in Firebase Console > Authentication > Settings > Authorized domains.",
+};
+
 /** `notice` (optional): why the popup opened, e.g. "Sign in to continue to My Pets". */
 const LoginModal = ({ isOpen, onClose, notice }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -223,16 +231,12 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
     setLoading(true);
 
     try {
-      // Validate phone number before proceeding
-      const phoneNumber = `+${countryCode}${phone}`;
-      
-      // Verify phone number format
-      if (!phoneNumber || phoneNumber.length < 10) {
-        throw new Error("Please enter a valid phone number");
-      }
-      
       if (!countryCode || !phone) {
         throw new Error("Please enter both country code and phone number");
+      }
+      const phoneNumber = `+${countryCode}${phone}`;
+      if (phoneNumber.length < 10) {
+        throw new Error("Please enter a valid phone number");
       }
       
       // CRITICAL: Ensure reCAPTCHA container exists in DOM before proceeding
@@ -264,11 +268,16 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
       console.error("Phone auth error:", {
         code: error?.code,
         message: error?.message,
+        // Deployment problems: the fix is for whoever runs the site, so it goes to the console, not to the member.
+        operatorHint: OPERATOR_HINTS[error?.code],
         fullError: error,
       });
-      // Handle specific Firebase errors
-      const errorCode = error.code || error.message;
-      setError(getErrorMessage(errorCode));
+      // Firebase errors by code (reCAPTCHA reports CAPTCHA_CHECK_FAILED as the message); our own checks by message.
+      setError(
+        error?.code || error?.message === "CAPTCHA_CHECK_FAILED"
+          ? getErrorMessage(error.code || error.message)
+          : error?.message || getErrorMessage()
+      );
       
       // Clear reCAPTCHA on error
       if (window.recaptchaVerifier) {
@@ -339,6 +348,8 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
     switch (errorCode) {
       case "auth/user-not-found":
         return "No account found with this email.";
+      case "auth/user-disabled":
+        return "This account has been suspended. If you think this is a mistake, contact the Milo team.";
       case "auth/wrong-password":
         return "Incorrect password.";
       case "auth/email-already-in-use":
@@ -356,9 +367,8 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
       case "auth/invalid-verification-code":
         return "Invalid verification code.";
       case "auth/invalid-app-credential":
-        return "Firebase app credentials are invalid. Verify REACT_APP_FIREBASE_API_KEY and REACT_APP_FIREBASE_APP_ID match the exact values from Firebase Console > Project settings > Your apps (Web app).";
       case "auth/app-not-authorized":
-        return "This domain is not authorized for Firebase Authentication. Add the current domain in Firebase Console > Authentication > Settings > Authorized domains.";
+        return "Phone sign-in isn't available right now. Please use another sign-in method or try again later.";
       case "auth/quota-exceeded":
         return "Phone authentication quota exceeded. Please try again later.";
       case "auth/captcha-check-failed":
@@ -404,7 +414,7 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
             </p>
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && <div className="error-message" role="alert">{error}</div>}
 
           <div className="auth-tabs">
             <button
@@ -591,9 +601,12 @@ const LoginModal = ({ isOpen, onClose, notice }) => {
             ) : (
               <form onSubmit={handlePhoneVerification} className="auth-form">
                 <div className="form-group">
-                  <label>Verification Code</label>
+                  <label htmlFor="login-verification-code">Verification Code</label>
                   <input
+                    id="login-verification-code"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     value={verificationCode}
                     onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
                     placeholder="Enter 6-digit code"

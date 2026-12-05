@@ -62,7 +62,8 @@ const AppointmentsDesk = () => {
       });
   }, []);
 
-  const load = useCallback(async () => {
+  // `silent`: refresh after an action — keep the current rows on screen instead of showing the loader.
+  const load = useCallback(async ({ silent = false } = {}) => {
     if (!centerId) return;
     const fromMs = localDayBoundary(from);
     const toMs = localDayBoundary(to, true);
@@ -71,7 +72,7 @@ const AppointmentsDesk = () => {
       return;
     }
     const request = ++latestRequest.current; // ignore replies to an older center / date range
-    setRows(null);
+    if (!silent) setRows(null);
     try {
       const list = await listAppointments({ centerId, from: fromMs, to: toMs, status, pageSize: PAGE_SIZE });
       if (request !== latestRequest.current) return;
@@ -105,7 +106,7 @@ const AppointmentsDesk = () => {
     await updateAppointmentStatus(move.appointment.uid, move.status, { note: reason || undefined, internal });
     toast.success(`Appointment ${statusStyle(move.status).label.toLowerCase()}.`);
     setMove(null);
-    await load();
+    await load({ silent: true });
   };
 
   const openRegistration = async (appointment) => {
@@ -262,7 +263,7 @@ const AppointmentsDesk = () => {
           await rescheduleAppointment(rescheduling.uid, date, slotStart);
           toast.success("Appointment rescheduled. The owner is notified.");
           setRescheduling(null);
-          await load();
+          await load({ silent: true });
         }}
         onClose={() => setRescheduling(null)}
       />

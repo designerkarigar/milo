@@ -89,6 +89,12 @@ span.down * {
   animation: none !important;
 }
 
+/* Toast icons and the close button must stay static (react-toastify owns the toast's own animations) */
+.Toastify svg,
+.Toastify svg path {
+  animation: none !important;
+}
+
 /* Quill rich text editor — toolbar/editor SVG icons must stay static */
 .ql-snow svg,
 .ql-snow svg path,

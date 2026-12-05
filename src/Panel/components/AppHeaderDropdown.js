@@ -11,6 +11,7 @@ import {
 import { cilLockLocked } from "@coreui/icons";
 import CIcon from "@coreui/icons-react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { _Logout } from "../../utils/Functions/Authentication/_Logout";
 import { loggedInUser } from "../../utils/Functions/Users/loggedInUser";
 import defaultAvatar from "../../images/Default_pfp.svg.png";
@@ -47,7 +48,7 @@ export const AppHeaderDropdown = () => {
       await _Logout();
       navigate("/home");
     } catch (error) {
-      alert("Error logingOut : " + error);
+      toast.error(`We couldn't sign you out: ${error?.message || error}`);
     }
   };
   return (

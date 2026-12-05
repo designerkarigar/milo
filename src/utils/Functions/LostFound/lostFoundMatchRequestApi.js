@@ -1,4 +1,4 @@
-import { apiClient, isMissingGatewayRoute } from "../Api/apiClient";
+import { apiClient, apiErrorMessage, assertOk, isMissingGatewayRoute } from "../Api/apiClient";
 
 function coerceList(payload) {
   if (payload == null) return [];
@@ -131,6 +131,28 @@ export async function patchClaimRequestStatus(claimId, status) {
     }
   );
   return pickClaimRecord(response);
+}
+
+export const CLAIM_CLOSE_REASON_MAX = 500;
+
+/**
+ * Trust & Safety: an admin closes a PENDING or ACCEPTED claim (status → CANCELLED, final). The reason is
+ * required and shown to both parties, who are notified. PATCH /v1/claim-requests/{id} { status, reason }
+ */
+export async function closeClaimAsAdmin(claimId, reason) {
+  const id = String(claimId || "").trim();
+  if (!id) throw new Error("Missing claim id");
+  const text = String(reason || "").trim();
+  if (!text) throw new Error("Give a reason for closing this claim.");
+  if (text.length > CLAIM_CLOSE_REASON_MAX) throw new Error(`Keep the reason under ${CLAIM_CLOSE_REASON_MAX} characters.`);
+  const fallback = "We couldn't close this claim.";
+  try {
+    const response = await apiClient.patch(`/claim-requests/${encodeURIComponent(id)}`, { status: "CANCELLED", reason: text });
+    assertOk(response, fallback);
+    return pickClaimRecord(response);
+  } catch (err) {
+    throw new Error(apiErrorMessage(err, fallback));
+  }
 }
 
 /** Finder accepts a PENDING claim. */

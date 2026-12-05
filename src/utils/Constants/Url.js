@@ -6,9 +6,13 @@ export const BaseUrlDev =
 export const BaseUrlProd =
   "https://snck1wl3pb.execute-api.ap-south-1.amazonaws.com/v1";
 
-/** Resolved API base: production bundle uses prod; development uses staging/dev. */
+/**
+ * Resolved API base. `REACT_APP_API_BASE_URL` wins when set at build time (the QA site is a production build that
+ * must talk to the dev API: see scripts/deploy-qa). Otherwise the production bundle uses prod; development uses dev.
+ */
+const apiBaseOverride = (process.env.REACT_APP_API_BASE_URL || "").replace(/\/+$/, "");
 export const BaseUrl =
-  process.env.NODE_ENV === "production" ? BaseUrlProd : BaseUrlDev;
+  apiBaseOverride || (process.env.NODE_ENV === "production" ? BaseUrlProd : BaseUrlDev);
 
 export const BaseUrlS3 = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/";
 

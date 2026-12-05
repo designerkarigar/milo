@@ -1,5 +1,6 @@
 import { apiClient, apiErrorMessage, assertOk, isMissingGatewayRoute } from "../Api/apiClient";
 import { fetchEntireCollection } from "../Api/fetchEntireCollection";
+import { fetchComments } from "../Zeals/zealsApi";
 
 /**
  * Admin moderation of community posts (zeals). Image posts live in `static_zeal`, video reels in `video_zeal`.
@@ -72,6 +73,27 @@ export const moderateZeal = async (kind, uid, action, reason) => {
     const message = apiErrorMessage(err, "We couldn't update this post.");
     // admin/verify refuses a no-op ("already has same verified status") — the post is already in that state.
     if (/already has same verified status/i.test(message)) return { fallbackUsed: true };
+    throw new Error(message);
+  }
+};
+
+/** Every member comment on a post, oldest first. */
+export const fetchZealComments = (kind, uid) => fetchComments(uid, { table: ZEAL_KINDS[kind].table });
+
+/**
+ * Removes one member's comment (abuse, spam): DELETE /comments/{table}/{uid}?userName=<author>. Admin-only on the
+ * server; the post's comment count follows. Resolves { alreadyRemoved: true } when the server has no such comment any
+ * more (the author or another admin removed it first), so the caller just refreshes.
+ */
+export const removeZealComment = async (kind, uid, author) => {
+  const config = ZEAL_KINDS[kind];
+  const fallback = "We couldn't remove this comment.";
+  try {
+    await run(() => apiClient.delete(`/comments/${config.table}/${encodeURIComponent(uid)}`, { params: { userName: author } }), fallback);
+    return { alreadyRemoved: false };
+  } catch (err) {
+    const message = apiErrorMessage(err, fallback);
+    if (/no record found|not found/i.test(message)) return { alreadyRemoved: true };
     throw new Error(message);
   }
 };

@@ -13,11 +13,13 @@ import {
 } from "@coreui/react";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
-import { useImageModal, formatDate } from "./CommonDetailUtils";
+import { useImageModal, formatDate, asList, parseList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateVet } from "../../../utils/Functions/Vets/updateVet";
 
-const VetDetailPage = ({ data: initialData }) => {
+/** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
+const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
   const navigate = useNavigate();
   const { openImageModal, ImageModal } = useImageModal();
   const [isEditMode, setIsEditMode] = useState(false);
@@ -53,10 +55,10 @@ const VetDetailPage = ({ data: initialData }) => {
   const updateVerification = async (status) => {
     try {
       await updateUserVerification("vets", initialData.uid, status);
-      alert("User Verification Updated");
-      window.location.reload();
+      toast.success(status ? "Vet verified." : "Verification removed.");
+      await onChanged();
     } catch (err) {
-      alert(err);
+      toast.error(err.message || "We couldn't update verification.");
     }
   };
 
@@ -98,19 +100,17 @@ const VetDetailPage = ({ data: initialData }) => {
       setLoading(true);
       const payload = {
         ...formData,
-        languagesSpoken: formData.languagesSpoken
-          ? formData.languagesSpoken.split(",").map((lang) => lang.trim())
-          : [],
+        languagesSpoken: parseList(formData.languagesSpoken),
         // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
         photos,
       };
 
       await updateVet(initialData.uid, payload);
-      alert("Vet details updated successfully!");
+      toast.success("Vet details updated.");
       setIsEditMode(false);
-      window.location.reload();
+      await onChanged();
     } catch (error) {
-      alert("Error updating vet details: " + error.message);
+      toast.error("Error updating vet details: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -252,16 +252,16 @@ const VetDetailPage = ({ data: initialData }) => {
                       <>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="vet-name">Name</CFormLabel>
+                            <CFormInput id="vet-name"
                               type="text"
                               value={formData.name || ""}
                               onChange={(e) => handleInputChange("name", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Clinic Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="vet-clinic-name">Clinic Name</CFormLabel>
+                            <CFormInput id="vet-clinic-name"
                               type="text"
                               value={formData.clinicName || ""}
                               onChange={(e) => handleInputChange("clinicName", e.target.value)}
@@ -270,16 +270,16 @@ const VetDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Mobile</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="vet-mobile">Mobile</CFormLabel>
+                            <CFormInput id="vet-mobile"
                               type="text"
                               value={formData.mobile || ""}
                               onChange={(e) => handleInputChange("mobile", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Email</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="vet-email">Email</CFormLabel>
+                            <CFormInput id="vet-email"
                               type="email"
                               value={formData.email || ""}
                               onChange={(e) => handleInputChange("email", e.target.value)}
@@ -288,8 +288,8 @@ const VetDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} className="mb-3">
-                            <CFormLabel>About Us</CFormLabel>
-                            <CFormTextarea
+                            <CFormLabel htmlFor="vet-about-us">About Us</CFormLabel>
+                            <CFormTextarea id="vet-about-us"
                               value={formData.aboutUS || ""}
                               onChange={(e) => handleInputChange("aboutUS", e.target.value)}
                               rows={3}
@@ -324,13 +324,13 @@ const VetDetailPage = ({ data: initialData }) => {
                       {initialData.veterinaryLicenseNumber || "N/A"}
                     </div>
                     <div className="mb-2">
-                      <strong>Consultation Fee:</strong> ₹{initialData.consultationFee || "N/A"}
+                      <strong>Consultation Fee:</strong> {initialData.consultationFee ? `₹${initialData.consultationFee}` : "N/A"}
                     </div>
-                    {initialData.languagesSpoken && initialData.languagesSpoken.length > 0 && (
+                    {asList(initialData.languagesSpoken).length > 0 && (
                       <div className="mb-2">
                         <strong>Languages Spoken:</strong>
                         <div className="mt-1">
-                          {initialData.languagesSpoken.map((lang, idx) => (
+                          {asList(initialData.languagesSpoken).map((lang, idx) => (
                             <CBadge key={idx} color="info" className="me-1">
                               {lang}
                             </CBadge>
@@ -342,40 +342,40 @@ const VetDetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Specializations</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-specializations">Specializations</CFormLabel>
+                      <CFormInput id="vet-specializations"
                         type="text"
                         value={formData.specializations || ""}
                         onChange={(e) => handleInputChange("specializations", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Years of Experience</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-years-of-experience">Years of Experience</CFormLabel>
+                      <CFormInput id="vet-years-of-experience"
                         type="number"
                         value={formData.yearsOfExperience || ""}
                         onChange={(e) => handleInputChange("yearsOfExperience", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Veterinary License Number</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-veterinary-license-number">Veterinary License Number</CFormLabel>
+                      <CFormInput id="vet-veterinary-license-number"
                         type="text"
                         value={formData.veterinaryLicenseNumber || ""}
                         onChange={(e) => handleInputChange("veterinaryLicenseNumber", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Consultation Fee (₹)</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-consultation-fee">Consultation Fee (₹)</CFormLabel>
+                      <CFormInput id="vet-consultation-fee"
                         type="number"
                         value={formData.consultationFee || ""}
                         onChange={(e) => handleInputChange("consultationFee", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Languages Spoken (comma separated)</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-languages-spoken">Languages Spoken (comma separated)</CFormLabel>
+                      <CFormInput id="vet-languages-spoken"
                         type="text"
                         value={formData.languagesSpoken || ""}
                         onChange={(e) => handleInputChange("languagesSpoken", e.target.value)}
@@ -425,40 +425,40 @@ const VetDetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Address</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-address">Address</CFormLabel>
+                      <CFormInput id="vet-address"
                         type="text"
                         value={formData.location?.address || ""}
                         onChange={(e) => handleLocationChange("address", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>City</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-city">City</CFormLabel>
+                      <CFormInput id="vet-city"
                         type="text"
                         value={formData.location?.city || ""}
                         onChange={(e) => handleLocationChange("city", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>State</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-state">State</CFormLabel>
+                      <CFormInput id="vet-state"
                         type="text"
                         value={formData.location?.state || ""}
                         onChange={(e) => handleLocationChange("state", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Zip Code</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-zip-code">Zip Code</CFormLabel>
+                      <CFormInput id="vet-zip-code"
                         type="text"
                         value={formData.location?.zip || ""}
                         onChange={(e) => handleLocationChange("zip", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Country</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="vet-country">Country</CFormLabel>
+                      <CFormInput id="vet-country"
                         type="text"
                         value={formData.location?.country || ""}
                         onChange={(e) => handleLocationChange("country", e.target.value)}
@@ -477,11 +477,11 @@ const VetDetailPage = ({ data: initialData }) => {
             <CCard>
               <CCardHeader>Services & Operations</CCardHeader>
               <CCardBody>
-                {initialData.services && initialData.services.length > 0 && (
+                {asList(initialData.services).length > 0 && (
                   <div className="mb-3">
                     <strong>Services Offered:</strong>
                     <div className="mt-2">
-                      {initialData.services.map((service, idx) => (
+                      {asList(initialData.services).map((service, idx) => (
                         <CBadge key={idx} color="success" className="me-1 mb-1">
                           {service}
                         </CBadge>
@@ -489,11 +489,11 @@ const VetDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {initialData.daysOfOperation && initialData.daysOfOperation.length > 0 && (
+                {asList(initialData.daysOfOperation).length > 0 && (
                   <div className="mb-3">
                     <strong>Days of Operation:</strong>
                     <div className="mt-2">
-                      {initialData.daysOfOperation.map((day, idx) => (
+                      {asList(initialData.daysOfOperation).map((day, idx) => (
                         <CBadge key={idx} color="primary" className="me-1 mb-1">
                           {day}
                         </CBadge>
@@ -505,9 +505,9 @@ const VetDetailPage = ({ data: initialData }) => {
                   <div className="mb-2">
                     <strong>Available Hours:</strong>
                     <ul className="mt-2">
-                      {initialData.availableHours.map((hours, idx) => (
+                      {asList(initialData.availableHours).map((hours, idx) => (
                         <li key={idx}>
-                          {hours.from} - {hours.to}
+                          {formatHoursSlot(hours)}
                         </li>
                       ))}
                     </ul>

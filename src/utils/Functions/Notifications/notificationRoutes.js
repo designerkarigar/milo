@@ -1,8 +1,8 @@
 /**
  * Maps a notification's deep-link (`initialPageName` + `parameterData`, the same keys in inbox items
  * and in FCM push data) to a web route. Page keys come from the backend template registry
- * (milo-commons/commons/notification-templates.js). Pages the web doesn't have yet (chat, adoption,
- * reviews, registrations, insurance) return null and the user stays on the inbox.
+ * (milo-commons/commons/notification-templates.js). Pages the web doesn't have yet (chat, reviews)
+ * return null and the user stays on the inbox.
  */
 
 /** `parameterData` arrives as a JSON string (push data, inbox) or already parsed. */
@@ -36,8 +36,16 @@ const ROUTES = {
   adoptionRequestDetails: (p) => ({
     path: /^(owner|provider)$/i.test(String(p.recipientRole || "")) || String(p.status || "").toUpperCase() === "PENDING" ? "/adoption-requests?tab=received" : "/adoption-requests",
   }),
+  // Pet registration + insurance (pet-services events): the pet's journey page, opened at the relevant step.
+  petRegistrationDetails: (p) => petJourneyTarget(p.petId, "certificate"),
+  insuranceApplicationDetails: (p) => petJourneyTarget(p.petId, "insurance"),
+  insurancePolicyDetails: (p) => petJourneyTarget(p.petId, "policy"),
   home: () => ({ path: "/home" }),
 };
+
+function petJourneyTarget(petId, step) {
+  return { path: petId ? `/pet-insurance/${seg(petId)}?step=${step}` : "/pet-insurance" };
+}
 
 /**
  * @param {{ initialPageName?: string, parameterData?: string|object }} notification

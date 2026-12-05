@@ -1,9 +1,11 @@
 // Disable all motion on the admin dashboard (global SVG/image
 // animations from the public site would otherwise apply here).
+// Toasts are excluded: react-toastify closes a toast when its progress-bar / exit animation ends, so with
+// animations off they never auto-close and the close button does nothing.
 body.dashboard-route,
-body.dashboard-route *,
-body.dashboard-route *::before,
-body.dashboard-route *::after,
+body.dashboard-route *:not(.Toastify *),
+body.dashboard-route *:not(.Toastify *)::before,
+body.dashboard-route *:not(.Toastify *)::after,
 .dashboard-no-animations,
 .dashboard-no-animations *,
 .dashboard-no-animations *::before,

@@ -13,11 +13,16 @@ import {
 } from "@coreui/react";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
-import { useImageModal, formatDate } from "./CommonDetailUtils";
+import { useImageModal, formatDate, asList, parseList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateService } from "../../../utils/Functions/services/updateService";
 
-const ServiceProviderDetailPage = ({ data: initialData }) => {
+/** The first of several list fields that has entries (field names changed over time). */
+const firstNonEmpty = (...values) => values.map(asList).find((list) => list.length > 0) || [];
+
+/** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
+const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
   const navigate = useNavigate();
   const { openImageModal, ImageModal } = useImageModal();
   const [isEditMode, setIsEditMode] = useState(false);
@@ -92,10 +97,10 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
   const updateVerification = async (status) => {
     try {
       await updateUserVerification("serviceProviders", initialData.uid, status);
-      alert("User Verification Updated");
-      window.location.reload();
+      toast.success(status ? "Service provider verified." : "Verification removed.");
+      await onChanged();
     } catch (err) {
-      alert(err);
+      toast.error(err.message || "We couldn't update verification.");
     }
   };
 
@@ -127,43 +132,25 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
       setLoading(true);
       const payload = {
         ...formData,
-        specialSkills: formData.specialSkills
-          ? formData.specialSkills.split(",").map((item) => item.trim())
-          : [],
-        preferredDogSizes: formData.preferredDogSizes
-          ? formData.preferredDogSizes.split(",").map((item) => item.trim())
-          : [],
-        servicesOffered: formData.servicesOffered
-          ? formData.servicesOffered.split(",").map((item) => item.trim())
-          : [],
-        services: formData.services
-          ? formData.services.split(",").map((item) => item.trim())
-          : [],
-        petTypesHandled: formData.petTypesHandled
-          ? formData.petTypesHandled.split(",").map((item) => item.trim())
-          : [],
-        petSizesHandled: formData.petSizesHandled
-          ? formData.petSizesHandled.split(",").map((item) => item.trim())
-          : [],
-        equipmentList: formData.equipmentList
-          ? formData.equipmentList.split(",").map((item) => item.trim())
-          : [],
-        languagesSpoken: formData.languagesSpoken
-          ? formData.languagesSpoken.split(",").map((item) => item.trim())
-          : [],
-        acceptedPayment: formData.acceptedPayment
-          ? formData.acceptedPayment.split(",").map((item) => item.trim())
-          : [],
+        specialSkills: parseList(formData.specialSkills),
+        preferredDogSizes: parseList(formData.preferredDogSizes),
+        servicesOffered: parseList(formData.servicesOffered),
+        services: parseList(formData.services),
+        petTypesHandled: parseList(formData.petTypesHandled),
+        petSizesHandled: parseList(formData.petSizesHandled),
+        equipmentList: parseList(formData.equipmentList),
+        languagesSpoken: parseList(formData.languagesSpoken),
+        acceptedPayment: parseList(formData.acceptedPayment),
         // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
         photos,
       };
 
       await updateService(initialData.uid, payload);
-      alert("Service provider details updated successfully!");
+      toast.success("Service provider details updated.");
       setIsEditMode(false);
-      window.location.reload();
+      await onChanged();
     } catch (error) {
-      alert("Error updating service provider details: " + error.message);
+      toast.error("Error updating service provider details: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -234,6 +221,10 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
       setPhotos(initialData.photos || []);
     }
   };
+
+  // Older records use availableDays / availableTimeSlots; prefer whichever actually has entries.
+  const operatingDays = firstNonEmpty(initialData.daysOfOperation, initialData.availableDays);
+  const operatingHours = firstNonEmpty(initialData.availableHours, initialData.availableTimeSlots);
 
   return (
     <>
@@ -359,16 +350,16 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                       <>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Name / Full Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-name-full-name">Name / Full Name</CFormLabel>
+                            <CFormInput id="provider-name-full-name"
                               type="text"
                               value={formData.name || formData.fullName || ""}
                               onChange={(e) => handleInputChange("name", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Business Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-business-name">Business Name</CFormLabel>
+                            <CFormInput id="provider-business-name"
                               type="text"
                               value={formData.businessName || ""}
                               onChange={(e) => handleInputChange("businessName", e.target.value)}
@@ -377,16 +368,16 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Owner Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-owner-name">Owner Name</CFormLabel>
+                            <CFormInput id="provider-owner-name"
                               type="text"
                               value={formData.ownerName || ""}
                               onChange={(e) => handleInputChange("ownerName", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Mobile</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-mobile">Mobile</CFormLabel>
+                            <CFormInput id="provider-mobile"
                               type="text"
                               value={formData.mobile || ""}
                               onChange={(e) => handleInputChange("mobile", e.target.value)}
@@ -395,16 +386,16 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Email</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-email">Email</CFormLabel>
+                            <CFormInput id="provider-email"
                               type="email"
                               value={formData.email || ""}
                               onChange={(e) => handleInputChange("email", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Service Type</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-service-type">Service Type</CFormLabel>
+                            <CFormInput id="provider-service-type"
                               type="text"
                               value={formData.serviceType || ""}
                               onChange={(e) => handleInputChange("serviceType", e.target.value)}
@@ -413,8 +404,8 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Business Type</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="provider-business-type">Business Type</CFormLabel>
+                            <CFormInput id="provider-business-type"
                               type="text"
                               value={formData.businessType || ""}
                               onChange={(e) => handleInputChange("businessType", e.target.value)}
@@ -423,8 +414,8 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} className="mb-3">
-                            <CFormLabel>Description</CFormLabel>
-                            <CFormTextarea
+                            <CFormLabel htmlFor="provider-description">Description</CFormLabel>
+                            <CFormTextarea id="provider-description"
                               value={formData.description || ""}
                               onChange={(e) => handleInputChange("description", e.target.value)}
                               rows={3}
@@ -446,11 +437,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
             <CCard>
               <CCardHeader>Service Provider Information</CCardHeader>
               <CCardBody>
-                {initialData.serviceCategories && initialData.serviceCategories.length > 0 && (
+                {asList(initialData.serviceCategories).length > 0 && (
                   <div className="mb-3">
                     <strong>Service Categories:</strong>
                     <div className="mt-2">
-                      {initialData.serviceCategories.map((category, idx) => (
+                      {asList(initialData.serviceCategories).map((category, idx) => (
                         <CBadge key={idx} color="info" className="me-1 mb-1">
                           {category}
                         </CBadge>
@@ -458,11 +449,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {initialData.specializations && initialData.specializations.length > 0 && (
+                {asList(initialData.specializations).length > 0 && (
                   <div className="mb-3">
                     <strong>Specializations:</strong>
                     <div className="mt-2">
-                      {initialData.specializations.map((spec, idx) => (
+                      {asList(initialData.specializations).map((spec, idx) => (
                         <CBadge key={idx} color="success" className="me-1 mb-1">
                           {spec}
                         </CBadge>
@@ -484,11 +475,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         <strong>Years of Experience:</strong> {initialData.experienceYears}
                       </div>
                     )}
-                    {initialData.specialSkills && initialData.specialSkills.length > 0 && (
+                    {asList(initialData.specialSkills).length > 0 && (
                       <div className="mb-3">
                         <strong>Special Skills:</strong>
                         <div className="mt-2">
-                          {initialData.specialSkills.map((skill, idx) => (
+                          {asList(initialData.specialSkills).map((skill, idx) => (
                             <CBadge key={idx} color="warning" className="me-1 mb-1">
                               {skill}
                             </CBadge>
@@ -496,11 +487,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.preferredDogSizes && initialData.preferredDogSizes.length > 0 && (
+                    {asList(initialData.preferredDogSizes).length > 0 && (
                       <div className="mb-2">
                         <strong>Preferred Dog Sizes:</strong>
                         <div className="mt-1">
-                          {initialData.preferredDogSizes.map((size, idx) => (
+                          {asList(initialData.preferredDogSizes).map((size, idx) => (
                             <CBadge key={idx} color="secondary" className="me-1">
                               {size}
                             </CBadge>
@@ -555,11 +546,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         <strong>Years of Experience:</strong> {initialData.yearsOfExperience || initialData.experienceYears}
                       </div>
                     ) : null}
-                    {initialData.servicesOffered && initialData.servicesOffered.length > 0 && (
+                    {asList(initialData.servicesOffered).length > 0 && (
                       <div className="mb-3">
                         <strong>Services Offered:</strong>
                         <div className="mt-2">
-                          {initialData.servicesOffered.map((service, idx) => (
+                          {asList(initialData.servicesOffered).map((service, idx) => (
                             <CBadge key={idx} color="primary" className="me-1 mb-1">
                               {service}
                             </CBadge>
@@ -567,11 +558,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.services && initialData.services.length > 0 && (
+                    {asList(initialData.services).length > 0 && (
                       <div className="mb-3">
                         <strong>Services:</strong>
                         <div className="mt-2">
-                          {initialData.services.map((service, idx) => (
+                          {asList(initialData.services).map((service, idx) => (
                             <CBadge key={idx} color="primary" className="me-1 mb-1">
                               {service}
                             </CBadge>
@@ -579,11 +570,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.petTypesHandled && initialData.petTypesHandled.length > 0 && (
+                    {asList(initialData.petTypesHandled).length > 0 && (
                       <div className="mb-2">
                         <strong>Pet Types Handled:</strong>
                         <div className="mt-1">
-                          {initialData.petTypesHandled.map((type, idx) => (
+                          {asList(initialData.petTypesHandled).map((type, idx) => (
                             <CBadge key={idx} color="success" className="me-1">
                               {type}
                             </CBadge>
@@ -591,11 +582,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.petSizesHandled && initialData.petSizesHandled.length > 0 && (
+                    {asList(initialData.petSizesHandled).length > 0 && (
                       <div className="mb-2">
                         <strong>Pet Sizes Handled:</strong>
                         <div className="mt-1">
-                          {initialData.petSizesHandled.map((size, idx) => (
+                          {asList(initialData.petSizesHandled).map((size, idx) => (
                             <CBadge key={idx} color="info" className="me-1">
                               {size}
                             </CBadge>
@@ -634,11 +625,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.equipmentList && initialData.equipmentList.length > 0 && (
+                    {asList(initialData.equipmentList).length > 0 && (
                       <div className="mb-2">
                         <strong>Equipment List:</strong>
                         <div className="mt-1">
-                          {initialData.equipmentList.map((equipment, idx) => (
+                          {asList(initialData.equipmentList).map((equipment, idx) => (
                             <CBadge key={idx} color="dark" className="me-1">
                               {equipment}
                             </CBadge>
@@ -665,11 +656,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                 )}
                 
                 {/* Common fields */}
-                {initialData.languagesSpoken && initialData.languagesSpoken.length > 0 && (
+                {asList(initialData.languagesSpoken).length > 0 && (
                   <div className="mb-2">
                     <strong>Languages Spoken:</strong>
                     <div className="mt-1">
-                      {initialData.languagesSpoken.map((lang, idx) => (
+                      {asList(initialData.languagesSpoken).map((lang, idx) => (
                         <CBadge key={idx} color="info" className="me-1">
                           {lang}
                         </CBadge>
@@ -677,11 +668,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {initialData.certifications && initialData.certifications.length > 0 && (
+                {asList(initialData.certifications).length > 0 && (
                   <div className="mb-2">
                     <strong>Certifications:</strong>
                     <ul className="mt-2">
-                      {initialData.certifications.map((cert, idx) => (
+                      {asList(initialData.certifications).map((cert, idx) => (
                         <li key={idx}>
                           <a href={cert} target="_blank" rel="noopener noreferrer">
                             Certification {idx + 1}
@@ -691,11 +682,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                     </ul>
                   </div>
                 )}
-                {initialData.acceptedPayment && initialData.acceptedPayment.length > 0 && (
+                {asList(initialData.acceptedPayment).length > 0 && (
                   <div className="mb-2">
                     <strong>Accepted Payment Methods:</strong>
                     <div className="mt-1">
-                      {initialData.acceptedPayment.map((payment, idx) => (
+                      {asList(initialData.acceptedPayment).map((payment, idx) => (
                         <CBadge key={idx} color="primary" className="me-1">
                           {payment}
                         </CBadge>
@@ -764,11 +755,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
             <CCard>
               <CCardHeader>Services & Operations</CCardHeader>
               <CCardBody>
-                {initialData.services && initialData.services.length > 0 && (
+                {asList(initialData.services).length > 0 && (
                   <div className="mb-3">
                     <strong>Services Offered:</strong>
                     <div className="mt-2">
-                      {initialData.services.map((service, idx) => (
+                      {asList(initialData.services).map((service, idx) => (
                         <CBadge key={idx} color="success" className="me-1 mb-1">
                           {service}
                         </CBadge>
@@ -776,12 +767,11 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {(initialData.daysOfOperation || initialData.availableDays) && 
-                 (initialData.daysOfOperation?.length > 0 || initialData.availableDays?.length > 0) && (
+                {operatingDays.length > 0 && (
                   <div className="mb-3">
                     <strong>Days of Operation:</strong>
                     <div className="mt-2">
-                      {(initialData.daysOfOperation || initialData.availableDays).map((day, idx) => (
+                      {operatingDays.map((day, idx) => (
                         <CBadge key={idx} color="primary" className="me-1 mb-1">
                           {day}
                         </CBadge>
@@ -789,18 +779,13 @@ const ServiceProviderDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {(initialData.availableHours || initialData.availableTimeSlots) && 
-                 (initialData.availableHours?.length > 0 || initialData.availableTimeSlots?.length > 0) ? (
+                {operatingHours.length > 0 ? (
                   <div className="mb-2">
                     <strong>Available Hours/Time Slots:</strong>
                     <ul className="mt-2">
-                      {(initialData.availableHours || initialData.availableTimeSlots).map((hours, idx) => (
+                      {operatingHours.map((hours, idx) => (
                         <li key={idx}>
-                          {typeof hours === "string" 
-                            ? hours 
-                            : hours.from && hours.to 
-                            ? `${hours.from} - ${hours.to}`
-                            : hours}
+                          {formatHoursSlot(hours)}
                         </li>
                       ))}
                     </ul>

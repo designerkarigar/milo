@@ -24,6 +24,16 @@ export const HlsVideo = ({ src, hls = false, poster, className, fallback = "This
 
     let player = null;
     let cancelled = false;
+    // Starting the load aborts the play() that triggered it (the browser rejects it with AbortError and the video
+    // stays paused), so resume once the first data can play.
+    const resumeWhenReady = () => {
+      if (video.paused) video.play().catch(() => {});
+    };
+    const startOnPlay = () => {
+      if (!player) return;
+      video.addEventListener("canplay", resumeWhenReady, { once: true });
+      player.startLoad();
+    };
     import("hls.js")
       .then(({ default: Hls }) => {
         if (cancelled) return;
@@ -33,7 +43,6 @@ export const HlsVideo = ({ src, hls = false, poster, className, fallback = "This
         }
         // Fetch only the playlist up front; segments start loading on the first play (a feed has many players).
         player = new Hls({ capLevelToPlayerSize: true, autoStartLoad: false });
-        const startOnPlay = () => player && player.startLoad();
         video.addEventListener("play", startOnPlay, { once: true });
         player.on(Hls.Events.ERROR, (_event, data) => {
           if (data?.fatal) {
@@ -49,6 +58,8 @@ export const HlsVideo = ({ src, hls = false, poster, className, fallback = "This
 
     return () => {
       cancelled = true;
+      video.removeEventListener("play", startOnPlay);
+      video.removeEventListener("canplay", resumeWhenReady);
       if (player) player.destroy();
     };
   }, [src, hls]);

@@ -101,18 +101,19 @@ export const VetBookingCheckoutPage = () => {
     }
   }, [selectedDate, selectedTimeSlot, vet]);
 
-  // Parse time string (e.g., "09:00" or "9:00 AM") to hours and minutes
+  // Parse "09:00" (24-hour) or "9:00 AM" / "2:30 pm" (12-hour) to hours and minutes; anything else → null.
   const parseTime = (timeString) => {
-    if (!timeString) return null;
-    
-    // Handle 24-hour format (e.g., "09:00")
-    if (timeString.includes(":")) {
-      const parts = timeString.split(":");
-      const hours = parseInt(parts[0], 10);
-      const minutes = parseInt(parts[1]?.split(" ")[0] || "0", 10);
-      return { hours, minutes };
+    const match = /^\s*(\d{1,2}):(\d{2})\s*([ap]m)?\s*$/i.exec(String(timeString || ""));
+    if (!match) return null;
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const meridiem = match[3]?.toLowerCase();
+    if (meridiem) {
+      if (hours < 1 || hours > 12) return null;
+      hours = (hours % 12) + (meridiem === "pm" ? 12 : 0);
     }
-    return null;
+    if (hours > 23 || minutes > 59) return null;
+    return { hours, minutes };
   };
 
   // Format time object to string (HH:MM)

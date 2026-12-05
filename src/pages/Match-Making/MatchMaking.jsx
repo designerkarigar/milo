@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FadeLoader } from "react-spinners";
@@ -51,6 +51,10 @@ export const MatchMaking = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cardsPerView, setCardsPerView] = useState(() => cardsPerViewFor(window.innerWidth));
   const [busyPetUid, setBusyPetUid] = useState("");
+  // The pet whose first page is on screen. Paging only runs for that pet, so it never starts before page 1 has
+  // loaded (or after it failed), and a page that arrives after the user switched pets is dropped.
+  const [feedFor, setFeedFor] = useState("");
+  const activePetRef = useRef("");
 
   // The user's own pets: one of them is the pet they are finding a match for.
   useEffect(() => {
@@ -75,6 +79,7 @@ export const MatchMaking = () => {
 
   // First page of suggestions whenever the "matching as" pet changes.
   useEffect(() => {
+    activePetRef.current = matchingAs;
     if (!matchingAs) {
       setLoading(false);
       return;
@@ -90,10 +95,12 @@ export const MatchMaking = () => {
         setHasMore(batch.length === PAGE_SIZE);
         setPageNo(1);
       } catch {
-        if (!cancelled) setMatchingPets([]);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (cancelled) return;
+        setMatchingPets([]);
+        setHasMore(false);
       }
+      setFeedFor(matchingAs);
+      setLoading(false);
     })();
     return () => {
       cancelled = true;
@@ -107,11 +114,13 @@ export const MatchMaking = () => {
   }, []);
 
   const loadNextPage = useCallback(async () => {
-    if (!hasMore || loadingMore || !matchingAs) return;
+    if (!hasMore || loadingMore || !matchingAs || feedFor !== matchingAs) return;
+    const forPetUid = matchingAs;
     setLoadingMore(true);
     try {
       const nextPage = pageNo + 1;
-      const batch = await findMatchPets({ forPetUid: matchingAs, pageNo: nextPage, pageSize: PAGE_SIZE });
+      const batch = await findMatchPets({ forPetUid, pageNo: nextPage, pageSize: PAGE_SIZE });
+      if (activePetRef.current !== forPetUid) return;
       setMatchingPets((prev) => {
         const seen = new Set(prev.map((p) => p.uid));
         return [...prev, ...batch.filter((p) => !seen.has(p.uid))];
@@ -123,7 +132,7 @@ export const MatchMaking = () => {
     } finally {
       setLoadingMore(false);
     }
-  }, [hasMore, loadingMore, matchingAs, pageNo]);
+  }, [hasMore, loadingMore, matchingAs, feedFor, pageNo]);
 
   const maxStartIndex = Math.max(matchingPets.length - cardsPerView, 0);
 
@@ -172,7 +181,7 @@ export const MatchMaking = () => {
   };
 
   const renderFeed = () => {
-    if (!myPetsLoaded || loading) {
+    if (!myPetsLoaded || loading || (matchingAs && feedFor !== matchingAs)) {
       return (
         <div className="loading-con">
           <FadeLoader color="#f06a8a" />

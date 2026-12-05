@@ -13,11 +13,13 @@ import {
 } from "@coreui/react";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
-import { useImageModal, formatDate } from "./CommonDetailUtils";
+import { useImageModal, formatDate, asList, parseList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateNGO } from "../../../utils/Functions/ngo/updateNGO";
 
-const NGODetailPage = ({ data: initialData }) => {
+/** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
+const NGODetailPage = ({ data: initialData, onChanged = async () => {} }) => {
   const navigate = useNavigate();
   const { openImageModal, ImageModal } = useImageModal();
   const [isEditMode, setIsEditMode] = useState(false);
@@ -46,10 +48,10 @@ const NGODetailPage = ({ data: initialData }) => {
   const updateVerification = async (status) => {
     try {
       await updateUserVerification("ngo", initialData.uid, status);
-      alert("User Verification Updated");
-      window.location.reload();
+      toast.success(status ? "NGO verified." : "Verification removed.");
+      await onChanged();
     } catch (err) {
-      alert(err);
+      toast.error(err.message || "We couldn't update verification.");
     }
   };
 
@@ -91,22 +93,18 @@ const NGODetailPage = ({ data: initialData }) => {
       setLoading(true);
       const payload = {
         ...formData,
-        initiatives: formData.initiatives
-          ? formData.initiatives.split(",").map((item) => item.trim())
-          : [],
-        acceptedPayment: formData.acceptedPayment
-          ? formData.acceptedPayment.split(",").map((item) => item.trim())
-          : [],
+        initiatives: parseList(formData.initiatives),
+        acceptedPayment: parseList(formData.acceptedPayment),
         // Only photos the admin accepted/rejected carry `verified`; undecided ones stay pending.
         photos,
       };
 
       await updateNGO(initialData.uid, payload);
-      alert("NGO details updated successfully!");
+      toast.success("NGO details updated.");
       setIsEditMode(false);
-      window.location.reload();
+      await onChanged();
     } catch (error) {
-      alert("Error updating NGO details: " + error.message);
+      toast.error("Error updating NGO details: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -235,16 +233,16 @@ const NGODetailPage = ({ data: initialData }) => {
                       <>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="ngo-name">Name</CFormLabel>
+                            <CFormInput id="ngo-name"
                               type="text"
                               value={formData.name || ""}
                               onChange={(e) => handleInputChange("name", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Mobile</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="ngo-mobile">Mobile</CFormLabel>
+                            <CFormInput id="ngo-mobile"
                               type="text"
                               value={formData.mobile || ""}
                               onChange={(e) => handleInputChange("mobile", e.target.value)}
@@ -253,8 +251,8 @@ const NGODetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} className="mb-3">
-                            <CFormLabel>History & Background</CFormLabel>
-                            <CFormTextarea
+                            <CFormLabel htmlFor="ngo-history-background">History & Background</CFormLabel>
+                            <CFormTextarea id="ngo-history-background"
                               value={formData.historybackground || ""}
                               onChange={(e) => handleInputChange("historybackground", e.target.value)}
                               rows={4}
@@ -278,11 +276,11 @@ const NGODetailPage = ({ data: initialData }) => {
               <CCardBody>
                 {!isEditMode ? (
                   <>
-                    {initialData.initiatives && initialData.initiatives.length > 0 && (
+                    {asList(initialData.initiatives).length > 0 && (
                       <div className="mb-3">
                         <strong>Initiatives:</strong>
                         <div className="mt-2">
-                          {initialData.initiatives.map((initiative, idx) => (
+                          {asList(initialData.initiatives).map((initiative, idx) => (
                             <CBadge key={idx} color="success" className="me-1 mb-1">
                               {initiative}
                             </CBadge>
@@ -290,11 +288,11 @@ const NGODetailPage = ({ data: initialData }) => {
                         </div>
                       </div>
                     )}
-                    {initialData.acceptedPayment && initialData.acceptedPayment.length > 0 && (
+                    {asList(initialData.acceptedPayment).length > 0 && (
                       <div className="mb-2">
                         <strong>Accepted Payment Methods:</strong>
                         <div className="mt-1">
-                          {initialData.acceptedPayment.map((payment, idx) => (
+                          {asList(initialData.acceptedPayment).map((payment, idx) => (
                             <CBadge key={idx} color="primary" className="me-1">
                               {payment}
                             </CBadge>
@@ -306,8 +304,8 @@ const NGODetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Initiatives (comma separated)</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-initiatives">Initiatives (comma separated)</CFormLabel>
+                      <CFormInput id="ngo-initiatives"
                         type="text"
                         value={formData.initiatives || ""}
                         onChange={(e) => handleInputChange("initiatives", e.target.value)}
@@ -315,8 +313,8 @@ const NGODetailPage = ({ data: initialData }) => {
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Accepted Payment Methods (comma separated)</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-accepted-payment-methods">Accepted Payment Methods (comma separated)</CFormLabel>
+                      <CFormInput id="ngo-accepted-payment-methods"
                         type="text"
                         value={formData.acceptedPayment || ""}
                         onChange={(e) => handleInputChange("acceptedPayment", e.target.value)}
@@ -376,40 +374,40 @@ const NGODetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Address</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-address">Address</CFormLabel>
+                      <CFormInput id="ngo-address"
                         type="text"
                         value={formData.location?.address || ""}
                         onChange={(e) => handleLocationChange("address", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>City</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-city">City</CFormLabel>
+                      <CFormInput id="ngo-city"
                         type="text"
                         value={formData.location?.city || ""}
                         onChange={(e) => handleLocationChange("city", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>State</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-state">State</CFormLabel>
+                      <CFormInput id="ngo-state"
                         type="text"
                         value={formData.location?.state || ""}
                         onChange={(e) => handleLocationChange("state", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Zip Code</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-zip-code">Zip Code</CFormLabel>
+                      <CFormInput id="ngo-zip-code"
                         type="text"
                         value={formData.location?.zip || ""}
                         onChange={(e) => handleLocationChange("zip", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Country</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="ngo-country">Country</CFormLabel>
+                      <CFormInput id="ngo-country"
                         type="text"
                         value={formData.location?.country || ""}
                         onChange={(e) => handleLocationChange("country", e.target.value)}
@@ -428,11 +426,11 @@ const NGODetailPage = ({ data: initialData }) => {
             <CCard>
               <CCardHeader>Services & Operations</CCardHeader>
               <CCardBody>
-                {initialData.daysOfOperation && initialData.daysOfOperation.length > 0 && (
+                {asList(initialData.daysOfOperation).length > 0 && (
                   <div className="mb-3">
                     <strong>Days of Operation:</strong>
                     <div className="mt-2">
-                      {initialData.daysOfOperation.map((day, idx) => (
+                      {asList(initialData.daysOfOperation).map((day, idx) => (
                         <CBadge key={idx} color="primary" className="me-1 mb-1">
                           {day}
                         </CBadge>
@@ -444,9 +442,9 @@ const NGODetailPage = ({ data: initialData }) => {
                   <div className="mb-2">
                     <strong>Available Hours:</strong>
                     <ul className="mt-2">
-                      {initialData.availableHours.map((hours, idx) => (
+                      {asList(initialData.availableHours).map((hours, idx) => (
                         <li key={idx}>
-                          {hours.from} - {hours.to}
+                          {formatHoursSlot(hours)}
                         </li>
                       ))}
                     </ul>

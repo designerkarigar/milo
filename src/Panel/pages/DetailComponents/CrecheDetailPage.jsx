@@ -13,11 +13,13 @@ import {
 } from "@coreui/react";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
-import { useImageModal, formatDate } from "./CommonDetailUtils";
+import { useImageModal, formatDate, asList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateCreche } from "../../../utils/Functions/creche/updateCreche";
 
-const CrecheDetailPage = ({ data: initialData }) => {
+/** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
+const CrecheDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
   const navigate = useNavigate();
   const { openImageModal, ImageModal } = useImageModal();
   const [isEditMode, setIsEditMode] = useState(false);
@@ -52,10 +54,10 @@ const CrecheDetailPage = ({ data: initialData }) => {
   const updateVerification = async (status) => {
     try {
       await updateUserVerification("creches", initialData.uid, status);
-      alert("User Verification Updated");
-      window.location.reload();
+      toast.success(status ? "Creche verified." : "Verification removed.");
+      await onChanged();
     } catch (err) {
-      alert(err);
+      toast.error(err.message || "We couldn't update verification.");
     }
   };
 
@@ -102,11 +104,11 @@ const CrecheDetailPage = ({ data: initialData }) => {
       };
 
       await updateCreche(initialData.uid, payload);
-      alert("Creche details updated successfully!");
+      toast.success("Creche details updated.");
       setIsEditMode(false);
-      window.location.reload();
+      await onChanged();
     } catch (error) {
-      alert("Error updating creche details: " + error.message);
+      toast.error("Error updating creche details: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -246,16 +248,16 @@ const CrecheDetailPage = ({ data: initialData }) => {
                       <>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Creche Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="creche-creche-name">Creche Name</CFormLabel>
+                            <CFormInput id="creche-creche-name"
                               type="text"
                               value={formData.crecheName || ""}
                               onChange={(e) => handleInputChange("crecheName", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Owner Name</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="creche-owner-name">Owner Name</CFormLabel>
+                            <CFormInput id="creche-owner-name"
                               type="text"
                               value={formData.ownerName || ""}
                               onChange={(e) => handleInputChange("ownerName", e.target.value)}
@@ -264,16 +266,16 @@ const CrecheDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Mobile</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="creche-mobile">Mobile</CFormLabel>
+                            <CFormInput id="creche-mobile"
                               type="text"
                               value={formData.mobile || ""}
                               onChange={(e) => handleInputChange("mobile", e.target.value)}
                             />
                           </CCol>
                           <CCol xs={12} sm={6} className="mb-3">
-                            <CFormLabel>Email</CFormLabel>
-                            <CFormInput
+                            <CFormLabel htmlFor="creche-email">Email</CFormLabel>
+                            <CFormInput id="creche-email"
                               type="email"
                               value={formData.email || ""}
                               onChange={(e) => handleInputChange("email", e.target.value)}
@@ -282,8 +284,8 @@ const CrecheDetailPage = ({ data: initialData }) => {
                         </CRow>
                         <CRow className="mb-2">
                           <CCol xs={12} className="mb-3">
-                            <CFormLabel>About Us</CFormLabel>
-                            <CFormTextarea
+                            <CFormLabel htmlFor="creche-about-us">About Us</CFormLabel>
+                            <CFormTextarea id="creche-about-us"
                               value={formData.aboutUS || ""}
                               onChange={(e) => handleInputChange("aboutUS", e.target.value)}
                               rows={3}
@@ -311,7 +313,7 @@ const CrecheDetailPage = ({ data: initialData }) => {
                       <strong>Capacity:</strong> {initialData.capacity || "N/A"}
                     </div>
                     <div className="mb-2">
-                      <strong>Pricing Per Hour:</strong> ₹{initialData.pricingPerHour || "N/A"}
+                      <strong>Pricing Per Hour:</strong> {initialData.pricingPerHour ? `₹${initialData.pricingPerHour}` : "N/A"}
                     </div>
                     <div className="mb-2">
                       <strong>Separate Area for Dogs:</strong> {initialData.separateAreaForDogs || "N/A"}
@@ -332,48 +334,48 @@ const CrecheDetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Capacity</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-capacity">Capacity</CFormLabel>
+                      <CFormInput id="creche-capacity"
                         type="text"
                         value={formData.capacity || ""}
                         onChange={(e) => handleInputChange("capacity", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Pricing Per Hour (₹)</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-pricing-per-hour">Pricing Per Hour (₹)</CFormLabel>
+                      <CFormInput id="creche-pricing-per-hour"
                         type="number"
                         value={formData.pricingPerHour || ""}
                         onChange={(e) => handleInputChange("pricingPerHour", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Separate Area for Dogs</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-separate-area-for-dogs">Separate Area for Dogs</CFormLabel>
+                      <CFormInput id="creche-separate-area-for-dogs"
                         type="text"
                         value={formData.separateAreaForDogs || ""}
                         onChange={(e) => handleInputChange("separateAreaForDogs", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Live Camera Access</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-live-camera-access">Live Camera Access</CFormLabel>
+                      <CFormInput id="creche-live-camera-access"
                         type="text"
                         value={formData.liveCameraAcess || ""}
                         onChange={(e) => handleInputChange("liveCameraAcess", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Feeding and Diet Support</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-feeding-and-diet-support">Feeding and Diet Support</CFormLabel>
+                      <CFormInput id="creche-feeding-and-diet-support"
                         type="text"
                         value={formData.feelingAndDietSupport || ""}
                         onChange={(e) => handleInputChange("feelingAndDietSupport", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Terms and Conditions</CFormLabel>
-                      <CFormTextarea
+                      <CFormLabel htmlFor="creche-terms-and-conditions">Terms and Conditions</CFormLabel>
+                      <CFormTextarea id="creche-terms-and-conditions"
                         value={formData.termsAndConditions || ""}
                         onChange={(e) => handleInputChange("termsAndConditions", e.target.value)}
                         rows={4}
@@ -422,40 +424,40 @@ const CrecheDetailPage = ({ data: initialData }) => {
                 ) : (
                   <>
                     <div className="mb-3">
-                      <CFormLabel>Address</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-address">Address</CFormLabel>
+                      <CFormInput id="creche-address"
                         type="text"
                         value={formData.location?.address || ""}
                         onChange={(e) => handleLocationChange("address", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>City</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-city">City</CFormLabel>
+                      <CFormInput id="creche-city"
                         type="text"
                         value={formData.location?.city || ""}
                         onChange={(e) => handleLocationChange("city", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>State</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-state">State</CFormLabel>
+                      <CFormInput id="creche-state"
                         type="text"
                         value={formData.location?.state || ""}
                         onChange={(e) => handleLocationChange("state", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Zip Code</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-zip-code">Zip Code</CFormLabel>
+                      <CFormInput id="creche-zip-code"
                         type="text"
                         value={formData.location?.zip || ""}
                         onChange={(e) => handleLocationChange("zip", e.target.value)}
                       />
                     </div>
                     <div className="mb-3">
-                      <CFormLabel>Country</CFormLabel>
-                      <CFormInput
+                      <CFormLabel htmlFor="creche-country">Country</CFormLabel>
+                      <CFormInput id="creche-country"
                         type="text"
                         value={formData.location?.country || ""}
                         onChange={(e) => handleLocationChange("country", e.target.value)}
@@ -474,11 +476,11 @@ const CrecheDetailPage = ({ data: initialData }) => {
             <CCard>
               <CCardHeader>Services & Operations</CCardHeader>
               <CCardBody>
-                {initialData.services && initialData.services.length > 0 && (
+                {asList(initialData.services).length > 0 && (
                   <div className="mb-3">
                     <strong>Services Offered:</strong>
                     <div className="mt-2">
-                      {initialData.services.map((service, idx) => (
+                      {asList(initialData.services).map((service, idx) => (
                         <CBadge key={idx} color="success" className="me-1 mb-1">
                           {service}
                         </CBadge>
@@ -486,11 +488,11 @@ const CrecheDetailPage = ({ data: initialData }) => {
                     </div>
                   </div>
                 )}
-                {initialData.daysOfOperation && initialData.daysOfOperation.length > 0 && (
+                {asList(initialData.daysOfOperation).length > 0 && (
                   <div className="mb-3">
                     <strong>Days of Operation:</strong>
                     <div className="mt-2">
-                      {initialData.daysOfOperation.map((day, idx) => (
+                      {asList(initialData.daysOfOperation).map((day, idx) => (
                         <CBadge key={idx} color="primary" className="me-1 mb-1">
                           {day}
                         </CBadge>
@@ -502,9 +504,9 @@ const CrecheDetailPage = ({ data: initialData }) => {
                   <div className="mb-2">
                     <strong>Available Hours:</strong>
                     <ul className="mt-2">
-                      {initialData.availableHours.map((hours, idx) => (
+                      {asList(initialData.availableHours).map((hours, idx) => (
                         <li key={idx}>
-                          {hours.from} - {hours.to}
+                          {formatHoursSlot(hours)}
                         </li>
                       ))}
                     </ul>

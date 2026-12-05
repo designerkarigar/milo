@@ -23,18 +23,20 @@ const PanelLogin = () => {
   const [username, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [LoginError, setLoginError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleLoging = async (e) => {
     e.preventDefault();
-
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await _Login(username, password);
       navigate("/dashboard");
-    } catch (error) {
-      console.log(error);
+    } catch {
       setLoginError(true);
       setUserName("");
       setPassword("");
+      setSubmitting(false);
     }
   };
 
@@ -46,14 +48,14 @@ const PanelLogin = () => {
             <CCardGroup>
               <CCard className="p-4">
                 <CCardBody>
-                  <CForm>
+                  <CForm onSubmit={handleLoging}>
                     <h1>Login</h1>
                     <p className="text-medium-emphasis">
                       Sign In to your account
                     </p>
 
                     {LoginError && (
-                      <p className="  text-danger">
+                      <p className="text-danger" role="alert">
                         Wrong username or password
                       </p>
                     )}
@@ -95,12 +97,8 @@ const PanelLogin = () => {
 
                     <CRow>
                       <CCol xs={6}>
-                        <CButton
-                          color="primary"
-                          onClick={handleLoging}
-                          className="px-4"
-                        >
-                          Login
+                        <CButton type="submit" color="primary" className="px-4" disabled={submitting}>
+                          {submitting ? "Signing in…" : "Login"}
                         </CButton>
                       </CCol>
                     </CRow>

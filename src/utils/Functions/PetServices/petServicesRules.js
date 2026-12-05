@@ -4,6 +4,7 @@
  * Keep them in step with milo-commons db-constants PET_REGISTRATION_WORKFLOW / INSURANCE_APPLICATION_WORKFLOW /
  * APPOINTMENT_BOOKING_WORKFLOW.
  */
+import { parseCoordinates } from "../Others/coordinates";
 
 // ─── Status labels + colours (one map for all three workflows) ────────────────────────────────────
 export const STATUS_STYLES = {
@@ -391,10 +392,9 @@ export const buildCenter = (form) => {
   if (!DEPARTMENTS.includes(form.department)) return { error: "Choose a department." };
   const appointmentTypes = [...new Set(form.appointmentTypes || [])];
   if (appointmentTypes.length === 0) return { error: "Pick at least one appointment type the center offers." };
-  const lat = Number(form.lat);
-  const long = Number(form.long);
-  if (form.lat === "" || form.long === "" || !(lat >= -90 && lat <= 90) || !(long >= -180 && long <= 180)) return { error: "Latitude (-90..90) and longitude (-180..180) are required." };
-  const location = { lat, long };
+  const coordinates = parseCoordinates(form.lat, form.long);
+  if (!coordinates) return { error: "Latitude (-90..90) and longitude (-180..180) are required." };
+  const location = { ...coordinates };
   for (const key of ["address", "city", "state", "zip", "country"]) {
     const text = String(form[key] || "").trim();
     if (text) location[key] = text;

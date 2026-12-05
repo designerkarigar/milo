@@ -32,9 +32,8 @@ export const BlogSection = () => {
           })
         );
         setBlogData(withThumbnails);
-      } catch (error) {
-        alert("error while fetching blogs");
-        console.log(error);
+      } catch {
+        // The home page stays usable without blog cards; the section just shows its intro.
       }
     })();
   }, []);

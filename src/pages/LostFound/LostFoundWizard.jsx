@@ -13,6 +13,7 @@ import { createLostAndFound } from "../../utils/Functions/LostFound/lostAndFound
 import { fileToBase64Data } from "../../utils/Functions/LostFound/lostFoundUtils";
 import { uploadPetImageToFirebase } from "../../utils/Functions/Pets/uploadPetImageToFirebase";
 import { detectPetFromImage } from "../../utils/Functions/Pets/detectPetFromImage";
+import { parseCoordinates } from "../../utils/Functions/Others/coordinates";
 import {
   mapAiDetectionToLostFoundForm,
   pickAiConfidenceSummary,
@@ -70,8 +71,8 @@ export function LostFoundWizardPage() {
     country: "India",
     state: "",
     address: "",
-    lat: 0,
-    long: 0,
+    lat: null, // set only from GPS; typed addresses have no coordinates
+    long: null,
   });
   const [contactDetails, setContactDetails] = useState("");
   const [submitErrors, setSubmitErrors] = useState(emptyErrors);
@@ -142,15 +143,18 @@ export function LostFoundWizardPage() {
       toast.warning("Pick Lost or Found above.");
       return;
     }
+    // The report itself carries the photo (base64, stored by the API on submit). Only FOUND reports upload it early,
+    // because AI identification reads it from a URL; a LOST report would just store a second, unused copy.
+    if (reportKind !== "FOUND") {
+      setStep(2);
+      return;
+    }
     setPhotoUploading(true);
     setUploadError("");
     try {
       const url = await uploadPetImageToFirebase({ file: photoFile, currentUser });
       startBackgroundAiIfFound(url);
       setStep(2);
-      if (reportKind !== "FOUND") {
-        toast.success("Photo uploaded — keep rolling!", { autoClose: WIZARD_TOAST_QUICK_MS });
-      }
     } catch (err) {
       const msg = String(err?.message || err);
       setUploadError(msg || "Upload failed — try again?");
@@ -266,8 +270,8 @@ export function LostFoundWizardPage() {
           country: (location.country || "").trim() || "India",
           state: (location.state || "").trim(),
           address: (location.address || "").trim(),
-          lat: Number(location.lat) || 0,
-          long: Number(location.long) || 0,
+          // No GPS fix → no coordinates (the API then stores no geo point) rather than a pin at 0,0.
+          ...(parseCoordinates(location.lat, location.long) || {}),
         },
         contactDetails: contactDetails.trim(),
       };
@@ -431,7 +435,7 @@ export function LostFoundWizardPage() {
           <button type="button" className="btn btn-outline" onClick={handleUseCurrentLocation} disabled={geoLoading}>
             {geoLoading ? "Fetching…" : "📡 Drop a pin (GPS)"}
           </button>
-          {(location.lat !== 0 || location.long !== 0) && !geoLoading ? (
+          {parseCoordinates(location.lat, location.long) && !geoLoading ? (
             <p style={{ marginTop: 10, color: "#334155", fontSize: "0.92rem", fontWeight: 700 }}>
               Lat/long locked · tweak text fields freely
             </p>

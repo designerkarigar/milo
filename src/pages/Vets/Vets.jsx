@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import NewNavbar from "../../components/Navbar";
 import NewFooter from "../../components/Footer";
@@ -9,9 +9,8 @@ import { getVets } from "../../utils/Functions/Vets/getVets";
 import { FadeLoader } from "react-spinners";
 import { VetStyledComponent } from "./styledComponent";
 import { SEO } from "../../components/SEO";
-import { useLocation } from "../../utils/hooks/useLocation";
 import { SearchBox } from "../../components/SearchBox";
-import { useCityList } from "../../utils/hooks/useCityList";
+import { useNearbyDirectory } from "../../utils/hooks/useNearbyDirectory";
 
 export const VetsPage = () => {
   const structuredData = {
@@ -25,123 +24,11 @@ export const VetsPage = () => {
     "description": "Find trusted veterinarians and veterinary clinics for your pets. Book appointments with verified vets specializing in dog and cat care.",
     "areaServed": "India"
   };
-  const [vets, setVets] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(0);
+  const { items: vets, loading, page: currentPage, hasMore, search: handleSearch, nextPage: handleNextPage, prevPage: handlePrevPage } =
+    useNearbyDirectory(getVets, { errorMessage: "We couldn't load vets. Please try again later." });
   const [selectedVet, setSelectedVet] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [hasTriedFallback, setHasTriedFallback] = useState(false);
-  const [useLocationFilter, setUseLocationFilter] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const cityList = useCityList();
-  const [cityFilter, setCityFilter] = useState(null);
-  const pageSize = 20;
-  
-  // Get user location
-  const { location, isLocationLoading } = useLocation();
-
-  useEffect(() => {
-    // Wait for location to be determined (either loaded or failed) before fetching
-    if (!isLocationLoading) {
-      fetchVets(currentPage);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, isLocationLoading, searchQuery, cityFilter]);
-
-  // Reset fallback flag only when location changes (not on every page 0 visit)
-  useEffect(() => {
-    // Reset when location becomes available (first time)
-    if (!isLocationLoading && location.lat !== null && location.long !== null) {
-      setHasTriedFallback(false);
-      setUseLocationFilter(true);
-    }
-  }, [isLocationLoading, location.lat, location.long]);
-
-  // Reset to page 0 when search changes
-  useEffect(() => {
-    setCurrentPage(0);
-    setHasTriedFallback(false);
-  }, [searchQuery, cityFilter]);
-
-  const fetchVets = async (pageNo) => {
-    try {
-      setLoading(true);
-      // Determine if we should use location (only if no city filter is active)
-      const shouldUseLocation = useLocationFilter && location.lat !== null && location.long !== null && !cityFilter;
-      
-      // Check if search query matches a city name (case-insensitive)
-      const isCitySearch = searchQuery && cityList.some(
-        city => city.toLowerCase() === searchQuery.toLowerCase()
-      );
-      
-      // Determine city and search query
-      const city = cityFilter || (isCitySearch ? searchQuery : null);
-      const generalSearch = isCitySearch ? null : searchQuery;
-      
-      // Pass lat and long if available and we want to use location
-      const data = await getVets(
-        pageNo, 
-        pageSize, 
-        shouldUseLocation ? location.lat : null, 
-        shouldUseLocation ? location.long : null,
-        generalSearch,
-        city
-      );
-      
-      // Fallback logic: if no results found on first page with location, try without location
-      if (data.length === 0 && pageNo === 0 && shouldUseLocation && !hasTriedFallback && !cityFilter && !searchQuery) {
-        setHasTriedFallback(true);
-        setUseLocationFilter(false);
-        // Retry without location filter
-        const fallbackData = await getVets(pageNo, pageSize, null, null, null, null);
-        setVets(fallbackData);
-        setHasMore(fallbackData.length === pageSize);
-      } else {
-        setVets(data);
-        setHasMore(data.length === pageSize);
-      }
-      
-      setLoading(false);
-    } catch (error) {
-      console.error("Error fetching vets:", error);
-      // If error occurs with location, try fallback
-      if (useLocationFilter && location.lat !== null && location.long !== null && !hasTriedFallback && currentPage === 0 && !cityFilter && !searchQuery) {
-        setHasTriedFallback(true);
-        setUseLocationFilter(false);
-        try {
-          const fallbackData = await getVets(pageNo, pageSize, null, null, null, null);
-          setVets(fallbackData);
-          setHasMore(fallbackData.length === pageSize);
-          setLoading(false);
-        } catch (fallbackError) {
-          console.error("Error fetching vets (fallback):", fallbackError);
-          alert("Error loading vets. Please try again later.");
-          setLoading(false);
-        }
-      } else {
-        alert("Error loading vets. Please try again later.");
-        setLoading(false);
-      }
-    }
-  };
-
-  // Handle search
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-    
-    // Check if query matches a city
-    const matchedCity = cityList.find(
-      city => city.toLowerCase() === query.toLowerCase()
-    );
-    
-    if (matchedCity) {
-      setCityFilter(matchedCity);
-    } else {
-      setCityFilter(null);
-    }
-  };
 
   const handleCardClick = (vet) => {
     setSelectedVet(vet);
@@ -155,20 +42,6 @@ export const VetsPage = () => {
 
   const handleLoginRequired = () => {
     setIsLoginModalOpen(true);
-  };
-
-  const handleNextPage = () => {
-    if (hasMore) {
-      setCurrentPage((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 0) {
-      setCurrentPage((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   };
 
   return (

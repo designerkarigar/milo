@@ -9,11 +9,11 @@ const results = JSON.parse(readFileSync(join(HERE, process.argv[2] || "page-audi
   .filter((r) => typeof r.finalPath === "string" && r.audit && !r.audit.__error);
 const SIGNED_IN = new Set(["/match-making", "/match-making/requests", "/notifications", "/notifications/open", "/profile", "/favourites", "/search", "/adoption-requests",
   "/list-your-business", "/my-listings", "/provider-bookings", "/community", "/my-pets", "/my-bookings", "/add-pet/capture", "/add-pet/name", "/add-pet/profile",
-  "/booking-checkout", "/vet-booking-checkout", "/places", "/pet-services", "/marketplace"]);
+  "/booking-checkout", "/vet-booking-checkout", "/places", "/pet-services", "/marketplace", "/pet-insurance"]);
 const base = (p) => p.split("?")[0];
 const label = (p) => base(p).replace(/\/[0-9a-f-]{16,}|\/[a-z]+-[a-z]+-\d{8,}|\/\d{3,}[-\d]*/gi, "/:id");
 // /pet/:id is not here: signed-out visitors get a sign-in prompt on the page itself (audited like a public page).
-const isSignedInPage = (p) => SIGNED_IN.has(base(p)) || /^\/my-listings\/catalog\//.test(p);
+const isSignedInPage = (p) => SIGNED_IN.has(base(p)) || /^\/my-listings\/catalog\//.test(p) || /^\/pet-insurance\//.test(p);
 
 const cutOff = (r) => r.audit.clipped.filter((c) => c.right > 0 && c.left < r.audit.viewport);
 const CHECKS = {

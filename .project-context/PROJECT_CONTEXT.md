@@ -573,7 +573,7 @@ Backend-vs-web gap analysis + phased roadmap: see `FEATURE_GAP_PLAN.md` (Phase 0
 
 ## Phase 6 — Pet registration + insurance dashboard (W1–W6), done + live-verified 2026-12-02
 - Backend: milo-base `/petServices/{action}` (ONE gateway route; method + minimum role per action in milo-commons
-  `PET_SERVICES_ACTIONS`). Handoff: milo-base `docs/frontend-handoff-pet-services.md`. Owner screens = Flutter, not web.
+  `PET_SERVICES_ACTIONS`). Handoff: milo-base `docs/handoffs/platform-pet-services-handoff.md`. Owner screens = Flutter, not web.
 - API: `utils/Functions/PetServices/petServicesApi.js` — `callPetService(action, { query, body })` + one named function per
   action; `status:"error"` → `PetServiceError` keeping `allowedStatuses`, `errors[]`, `checklist[]`. Policy files go through
   `uploadPolicyDocument` (createPolicyUploadUrl → `fetch` PUT with EXACTLY the signed headers; dashboard users have no

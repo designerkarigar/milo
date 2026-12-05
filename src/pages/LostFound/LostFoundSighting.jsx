@@ -6,6 +6,7 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { toast } from "react-toastify";
+import { parseCoordinates } from "../../utils/Functions/Others/coordinates";
 import { StyledLostFound } from "./styledComponent";
 import { StyledLostFoundSighting } from "./lostFoundSightingStyled";
 import { createSighting } from "../../utils/Functions/LostFound/sightingsApi";
@@ -139,9 +140,8 @@ export const LostFoundSightingPage = () => {
       return;
     }
 
-    const latNum = Number(lat);
-    const longNum = Number(long);
-    if (Number.isNaN(latNum) || Number.isNaN(longNum)) {
+    const coordinates = parseCoordinates(lat, long);
+    if (!coordinates) {
       toast.warning("Please provide valid lat/long.");
       return;
     }
@@ -172,8 +172,8 @@ export const LostFoundSightingPage = () => {
 
       await createSighting(reportId, {
         location: {
-          lat: latNum,
-          long: longNum,
+          lat: coordinates.lat,
+          long: coordinates.long,
           address: address.trim(),
         },
         seenAt: seenAtIso,

@@ -123,7 +123,11 @@ export const Marketplace = () => {
       .finally(() => setLoading(false));
   }, [currentUser]);
 
-  const visibleShops = useMemo(() => shops.filter((s) => matchesShop(s, filter)).sort((a, b) => Number(b.verified) - Number(a.verified) || String(a.name).localeCompare(String(b.name))), [shops, filter]);
+  // Verified shops first (records may omit `verified`, so compare as booleans — Number(undefined) is NaN), then by name.
+  const visibleShops = useMemo(
+    () => shops.filter((s) => matchesShop(s, filter)).sort((a, b) => Number(b.verified === true) - Number(a.verified === true) || String(a.name).localeCompare(String(b.name))),
+    [shops, filter]
+  );
 
   const searchItems = async (e) => {
     e.preventDefault();

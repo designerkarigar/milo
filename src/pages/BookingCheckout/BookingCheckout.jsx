@@ -8,7 +8,7 @@ import { StyledBookingCheckout } from "./styledComponent";
 import { FadeLoader } from "react-spinners";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCalendarAlt, faPaw, faCheckCircle } from "@fortawesome/free-solid-svg-icons";
-import { addLocalDays, formatInputAsDDMMYYYY, localToday, parseLocalDateInput, toLocalDateInputValue } from "../../utils/Functions/Others/localDate";
+import { formatInputAsDDMMYYYY, localToday, parseLocalDateInput, toLocalDateInputValue } from "../../utils/Functions/Others/localDate";
 
 export const BookingCheckoutPage = () => {
   const location = useLocation();
@@ -141,18 +141,18 @@ export const BookingCheckoutPage = () => {
         setError("From date cannot be in the past");
       }
     } else if (type === "to") {
-      // To date must be future relative to fromDate (no daysOfOperation validation)
+      // To date is the from date (a 1-day booking) or later; days are counted inclusively (no daysOfOperation check)
       if (!fromDate) {
         setError("Please select from date first");
         return;
       }
-      
+
       const from = parseLocalDateInput(fromDate);
-      if (from && date > from) {
+      if (from && date >= from) {
         setToDate(value);
         setError("");
       } else {
-        setError("To date must be after from date");
+        setError("To date can't be before the from date");
       }
     }
   };
@@ -209,9 +209,8 @@ export const BookingCheckoutPage = () => {
   // Minimum from date: today on the user's local calendar
   const today = toLocalDateInputValue(new Date());
 
-  // Minimum to date: the day after fromDate
-  const fromDay = parseLocalDateInput(fromDate);
-  const minToDate = fromDay ? toLocalDateInputValue(addLocalDays(fromDay, 1)) : "";
+  // Minimum to date: fromDate itself (same day = 1-day booking)
+  const minToDate = fromDate;
 
   return (
     <>
@@ -298,7 +297,7 @@ export const BookingCheckoutPage = () => {
                       className="date-input"
                     />
                     <small className="help-text">
-                      Select an end date that is after the from date
+                      Pick the same day for a 1-day booking, or a later end date
                     </small>
                   </div>
 

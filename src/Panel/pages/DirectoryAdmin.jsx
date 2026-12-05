@@ -2,7 +2,8 @@ import React, { Fragment, useCallback, useEffect, useMemo, useState } from "reac
 import { CBadge, CButton, CContainer, CFormInput, CTable, CTableBody, CTableDataCell, CTableHead, CTableHeaderCell, CTableRow } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
 import { toast } from "react-toastify";
-import { ADMIN_DIRECTORIES, fetchDirectory, matchesSearch, setCatalogItemListed, setVerified } from "../../utils/Functions/Admin/directoryAdminApi";
+import { ADMIN_DIRECTORIES, fetchDirectory, matchesSearch, setCatalogItemListed } from "../../utils/Functions/Admin/directoryAdminApi";
+import RecordActions from "../components/RecordActions/RecordActions";
 import { CATALOG_CATEGORY_LABELS, CATALOG_STATUS_LABELS, deleteItem, formatPrice, listCatalog } from "../../utils/Functions/Market/marketApi";
 
 /** A shop's full catalog (every status) with admin hide / re-list / delete. */
@@ -75,7 +76,6 @@ const DirectoryAdmin = ({ type }) => {
   const [search, setSearch] = useState("");
   const [verifiedFilter, setVerifiedFilter] = useState("ALL");
   const [open, setOpen] = useState(null);
-  const [busy, setBusy] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -99,25 +99,9 @@ const DirectoryAdmin = ({ type }) => {
     [rows, search, verifiedFilter, type]
   );
 
-  const toggle = async (record) => {
-    const next = record.verified !== true;
-    let reason = "";
-    if (!next) {
-      const answer = window.prompt("Reason for removing verification (sent to the owner, optional):", "");
-      if (answer === null) return;
-      reason = answer;
-    }
-    setBusy(record.uid);
-    try {
-      await setVerified(type, record.uid, next, reason);
-      toast.success(next ? "Verified." : "Verification removed.");
-      await load();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setBusy("");
-    }
-  };
+  // Row actions update the list in place (no reload).
+  const patchRow = (uid, patch) => setRows((prev) => prev.map((r) => (r.uid === uid ? { ...r, ...patch } : r)));
+  const dropRow = (uid) => setRows((prev) => prev.filter((r) => r.uid !== uid));
 
   if (rows === null) {
     return (
@@ -174,9 +158,7 @@ const DirectoryAdmin = ({ type }) => {
                     <CBadge color={r.verified === true ? "success" : "warning"}>{r.verified === true ? "Verified" : "Unverified"}</CBadge>
                   </CTableDataCell>
                   <CTableDataCell className="text-nowrap">
-                    <CButton size="sm" color={r.verified === true ? "danger" : "success"} variant="outline" disabled={Boolean(busy)} onClick={() => toggle(r)} className="me-1">
-                      {busy === r.uid ? "Saving…" : r.verified === true ? "Unverify" : "Verify"}
-                    </CButton>
+                    <RecordActions type={type} row={r} name={config.name(r)} onChanged={(patch) => patchRow(r.uid, patch)} onRemoved={() => dropRow(r.uid)} />
                   </CTableDataCell>
                 </CTableRow>
                 {open === r.uid ? (

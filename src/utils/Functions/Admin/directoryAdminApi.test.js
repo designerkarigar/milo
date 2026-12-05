@@ -1,12 +1,9 @@
-import { ADMIN_DIRECTORIES, fetchDirectory, matchesSearch, setCatalogItemListed, setVerified } from "./directoryAdminApi";
-import { apiClient } from "../Api/apiClient";
+import { ADMIN_DIRECTORIES, fetchDirectory, matchesSearch, setCatalogItemListed } from "./directoryAdminApi";
 import { fetchEntireCollection } from "../Api/fetchEntireCollection";
 import { itemToForm, updateItem } from "../Market/marketApi";
-import { errorResponse, okResponse } from "../../../testSupport/apiResponses";
 
-jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule());
 jest.mock("../Api/fetchEntireCollection", () => ({ fetchEntireCollection: jest.fn() }));
-jest.mock("../Market/marketApi", () => ({ itemToForm: jest.fn((i) => ({ name: i.name, status: i.status })), updateItem: jest.fn() }));
+jest.mock("../Market/marketApi", () => ({ itemToForm: jest.fn(), updateItem: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -55,26 +52,10 @@ it("matchesSearch is case-insensitive over the configured fields; blank matches 
 });
 
 it("setCatalogItemListed keeps the item's fields and flips status", async () => {
+  itemToForm.mockImplementation((i) => ({ name: i.name, status: i.status }));
   setCatalogItemListed({ uid: "i1", name: "K", status: "ACTIVE" }, false);
   expect(itemToForm).toHaveBeenCalled();
   expect(updateItem).toHaveBeenCalledWith("i1", { name: "K", status: "INACTIVE" });
   setCatalogItemListed({ uid: "i1", name: "K" }, true);
   expect(updateItem).toHaveBeenLastCalledWith("i1", { name: "K", status: "ACTIVE" });
-});
-
-describe("setVerified", () => {
-  it("sends the reason only on reject", async () => {
-    apiClient.put.mockResolvedValue(okResponse(null));
-    await setVerified("activists", "a1", true, "ignored");
-    expect(apiClient.put).toHaveBeenCalledWith("/admin/verify/activists", null, { params: { uid: "a1", verified: "true" } });
-    await setVerified("market", "m1", false, " fake shop ");
-    expect(apiClient.put).toHaveBeenLastCalledWith("/admin/verify/market", null, { params: { uid: "m1", verified: "false", reason: "fake shop" } });
-    await setVerified("market", "m1", 0, " ");
-    expect(apiClient.put).toHaveBeenLastCalledWith("/admin/verify/market", null, { params: { uid: "m1", verified: "false" } });
-  });
-
-  it("surfaces errors", async () => {
-    apiClient.put.mockResolvedValue(errorResponse(""));
-    await expect(setVerified("market", "m1", true)).rejects.toThrow("We couldn't update verification.");
-  });
 });

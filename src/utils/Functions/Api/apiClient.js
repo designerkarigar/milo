@@ -1,6 +1,7 @@
 import axios from "axios";
 import { BaseUrl } from "../../Constants/Url";
 import { getAuthToken } from "../Authentication/getAuthToken";
+import { noticeAccountSuspension } from "../Users/accountSuspension";
 
 export {
   responseBody,
@@ -37,3 +38,5 @@ export const attachAuthToken = async (config) => {
 };
 
 apiClient.interceptors.request.use(attachAuthToken);
+// A suspended member's calls come back as { accountSuspended: true } — show the suspension notice app-wide.
+apiClient.interceptors.response.use(noticeAccountSuspension);

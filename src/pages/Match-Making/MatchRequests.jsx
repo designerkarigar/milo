@@ -74,8 +74,9 @@ export const MatchRequests = () => {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // `silent`: refresh after an action — keep the current list on screen instead of "Loading…".
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const [received, sent, blockedPairs] = await Promise.all([
         fetchMatchRequests("received"),
@@ -109,7 +110,7 @@ export const MatchRequests = () => {
     try {
       await action();
       toast.success(successMessage);
-      await load();
+      await load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

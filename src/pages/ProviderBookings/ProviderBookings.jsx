@@ -31,8 +31,9 @@ export const ProviderBookings = () => {
   const [listLoading, setListLoading] = useState(false);
   const [busy, setBusy] = useState("");
 
-  const loadSummary = useCallback(async () => {
-    setLoading(true);
+  // `silent`: refresh after an action — keep the page on screen instead of "Loading…".
+  const loadSummary = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const s = await fetchProviderSummary();
       setSummary(s);
@@ -45,8 +46,8 @@ export const ProviderBookings = () => {
     }
   }, []);
 
-  const loadBookings = useCallback(async (listing, legacyBookings) => {
-    setListLoading(true);
+  const loadBookings = useCallback(async (listing, legacyBookings, { silent = false } = {}) => {
+    if (!silent) setListLoading(true);
     try {
       setBookings(await fetchListingBookings(listing, legacyBookings));
     } catch (error) {
@@ -79,10 +80,10 @@ export const ProviderBookings = () => {
     try {
       await manageBookings(status, booking.uid);
       toast.success(`Booking ${label.toLowerCase()}.`);
-      const s = await loadSummary();
+      const s = await loadSummary({ silent: true });
       const fresh = s?.listings?.find((l) => l.serviceUID === selected.serviceUID) || selected;
       setSelected(fresh);
-      await loadBookings(fresh, s?.legacy ? s.bookings : null);
+      await loadBookings(fresh, s?.legacy ? s.bookings : null, { silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

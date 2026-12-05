@@ -50,3 +50,27 @@ export const formatDate = (timestamp) => {
   return new Date(timestamp).toLocaleString();
 };
 
+/**
+ * A list field for display. Records store lists as arrays, but older ones (and the edit forms) use comma-separated
+ * text — render either, never crash on a string.
+ */
+export const asList = (value) => {
+  if (Array.isArray(value)) return value.filter((item) => item !== null && item !== undefined && item !== "");
+  if (typeof value === "string") return parseList(value);
+  return [];
+};
+
+/** One opening-hours slot: "9am-5pm" text or { from, to }; anything else shows a dash. */
+export const formatHoursSlot = (slot) => {
+  if (typeof slot === "string") return slot;
+  if (slot && slot.from && slot.to) return `${slot.from} - ${slot.to}`;
+  return "—";
+};
+
+/** Comma-separated form text → trimmed list without empty entries (what the edit forms save). */
+export const parseList = (text) =>
+  String(text || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+

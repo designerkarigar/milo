@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
 import { getUserInfo } from "../../utils/Functions/Users/getUserInfo";
-import { deleteUser } from "../../utils/Functions/Users/deleteUser";
 import { updateUserVerification } from "../../utils/Functions/Users/updateUserVerification";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -17,9 +17,15 @@ import {
   CBadge,
 } from "@coreui/react";
 import { FadeLoader } from "react-spinners";
-import { disableUser } from "../../utils/Functions/Users/disableUser";
-import { signOutUserGlobally } from "../../utils/Functions/Users/signOutGlobally";
-import { enableUser } from "../../utils/Functions/Users/enableUser";
+import SuspendUserControl from "../components/SuspendUser/SuspendUserControl";
+import ActivityTable from "../components/Activity/ActivityTable";
+import { loginPlatformLabel, loginProviderLabel } from "../../utils/Functions/Admin/activityApi";
+
+const ACTIVITY_TABS = [
+  { key: "logins", label: "Sign-ins" },
+  { key: "by", label: "By this user" },
+  { key: "on", label: "On this account" },
+];
 
 const ManageUser = () => {
   const location = useLocation();
@@ -30,38 +36,55 @@ const ManageUser = () => {
   const [userData, setUserData] = useState({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [visible, setVisible] = useState(false);
+  const [activityTab, setActivityTab] = useState("logins");
+  const [activityVersion, setActivityVersion] = useState(0); // bumped after an admin action so the Activity card shows it
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [selectedImage, setSelectedImage] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      setLoadError("");
+  const latestRequest = useRef(0);
+  // `silent`: refresh after an action — keep the page on screen and swap in the fresh record.
+  const loadUser = useCallback(
+    async ({ silent = false } = {}) => {
+      const request = ++latestRequest.current; // a reply for a previously opened user must not win
+      if (!silent) {
+        setLoading(true);
+        setLoadError("");
+      }
       try {
         if (!username) throw new Error("No user selected.");
         const user = await getUserInfo(username);
         if (!user) throw new Error(`No user found with userName "${username}".`);
-        if (active) setUserData(user);
+        if (request === latestRequest.current) setUserData(user);
       } catch (err) {
-        if (active) setLoadError(err?.message || "We couldn't load this user.");
+        if (request !== latestRequest.current) return;
+        if (silent) toast.error("Saved, but we couldn't refresh this user. Reload the page to see the latest.");
+        else setLoadError(err?.message || "We couldn't load this user.");
       } finally {
-        if (active) setLoading(false);
+        if (request === latestRequest.current) setLoading(false);
       }
-    })();
+    },
+    [username]
+  );
+
+  useEffect(() => {
+    loadUser();
     return () => {
-      active = false;
+      latestRequest.current += 1; // drop replies after unmount / user change
     };
-  }, [username]);
+  }, [loadUser]);
+
+  const afterAdminAction = () => {
+    setActivityVersion((v) => v + 1);
+    return loadUser({ silent: true });
+  };
 
   const updateVerification = async (status) => {
     try {
       await updateUserVerification("user", userData.userName, status);
-      alert("User Verification Updated");
-      window.location.reload();
+      toast.success(status ? "User verified." : "Verification removed.");
+      await afterAdminAction();
     } catch (err) {
-      alert(err);
+      toast.error(err.message || "We couldn't update verification.");
     }
   };
 
@@ -86,43 +109,6 @@ const ManageUser = () => {
   const formatDate = (timestamp) => {
     if (!timestamp) return "N/A";
     return new Date(timestamp).toLocaleString();
-  };
-
-  const deleteAccount = async () => {
-    try {
-      await deleteUser(userData.idpUserName || userData.cognitoUserName);
-      alert("User Deleted");
-      navigate("/dashboard/all-user");
-    } catch (err) {
-      alert(err);
-    }
-  };
-
-  const signOutGlobally = async () => {
-    try {
-      await signOutUserGlobally(userData.idpUserName || userData.cognitoUserName);
-      alert("User Signed Out");
-    } catch (error) {
-      alert("Signout failed");
-    }
-  };
-
-  const disableAccount = async () => {
-    try {
-      await disableUser(userData.idpUserName || userData.cognitoUserName);
-      alert("User Disabled");
-    } catch (err) {
-      alert(err);
-    }
-  };
-
-  const enableAccount = async () => {
-    try {
-      await enableUser(userData.idpUserName || userData.cognitoUserName);
-      alert("User Enabled");
-    } catch (err) {
-      alert(err);
-    }
   };
 
   if (loading) {
@@ -150,6 +136,8 @@ const ManageUser = () => {
     const fullName = `${userData.firstName || ""} ${userData.lastName || ""}`.trim() || "N/A";
     // Reads return the profile photo as a photo object ({ url, … }); older records stored a plain URL.
     const profilePhotoUrl = typeof userData.profilePhoto === "string" ? userData.profilePhoto : userData.profilePhoto?.url || "";
+    const suspended = userData.suspended === true;
+    const suspension = userData.suspension || {};
 
     return (
       <>
@@ -181,22 +169,6 @@ const ManageUser = () => {
             </CModalBody>
           </CModal>
 
-          {/* Delete Confirmation Modal */}
-          <CModal visible={visible} onClose={() => setVisible(false)}>
-            <CModalHeader>Confirm Delete</CModalHeader>
-            <CModalBody>
-              <p>Are you sure you want to delete this user?</p>
-              <CButton
-                onClick={() => {
-                  setVisible(false);
-                  deleteAccount();
-                }}
-              >
-                Yes
-              </CButton>
-            </CModalBody>
-          </CModal>
-
           <CRow className="mb-3">
             <CCol>
               <div className="mb-3">
@@ -218,22 +190,32 @@ const ManageUser = () => {
                       >
                         {userData.verified ? "✓ Verified" : "✗ Not Verified"}
                       </CButton>
-                      <CButton color="danger" onClick={() => signOutGlobally()}>
-                        Signout Globally
-                      </CButton>
-                      <CButton color="warning" onClick={() => disableAccount()}>
-                        Disable
-                      </CButton>
-                      <CButton color="success" onClick={() => enableAccount()}>
-                        Enable
-                      </CButton>
-                      <CButton color="danger" onClick={() => setVisible(true)}>
-                        Delete User
-                      </CButton>
+                      <SuspendUserControl
+                        userName={userData.userName}
+                        displayName={fullName === "N/A" ? "" : fullName}
+                        suspended={suspended}
+                        isAdminAccount={userData.customRole === "admin"}
+                        onChanged={afterAdminAction}
+                      />
                     </div>
                   </div>
                 </CCardHeader>
                 <CCardBody>
+                  {suspended ? (
+                    <div className="alert alert-danger" role="status">
+                      <strong>Account suspended</strong>
+                      {suspension.at ? ` on ${formatDate(suspension.at)}` : ""}
+                      {suspension.by ? ` by ${suspension.by}` : ""}.
+                      {suspension.reason ? <div className="mt-1 text-break">Reason: {suspension.reason}</div> : null}
+                    </div>
+                  ) : null}
+                  {!suspended && suspension.liftedAt ? (
+                    <p className="small text-medium-emphasis" role="status">
+                      Suspension lifted on {formatDate(suspension.liftedAt)}
+                      {suspension.liftedBy ? ` by ${suspension.liftedBy}` : ""}
+                      {suspension.reason ? ` (was: ${suspension.reason})` : ""}.
+                    </p>
+                  ) : null}
                   <CRow>
                     {/* Profile Photo */}
                     {profilePhotoUrl && (
@@ -285,6 +267,14 @@ const ManageUser = () => {
                         </CCol>
                         <CCol xs={12} sm={6}>
                           <strong>IDP Username:</strong> {userData.idpUserName || "N/A"}
+                        </CCol>
+                      </CRow>
+                      <CRow className="mb-2">
+                        <CCol xs={12}>
+                          <strong>Last sign-in:</strong>{" "}
+                          {userData.lastLoginAt
+                            ? `${formatDate(userData.lastLoginAt)} · ${loginProviderLabel(userData.lastLoginProvider)} · ${loginPlatformLabel(userData.lastLoginPlatform)}`
+                            : "Not recorded yet"}
                         </CCol>
                       </CRow>
                       {userData.about && (
@@ -543,6 +533,50 @@ const ManageUser = () => {
               </CCol>
             </CRow>
           )}
+
+          {/* Activity log: sign-ins, what they did, what was done to their account */}
+          <CRow className="mb-3">
+            <CCol xs={12}>
+              <CCard>
+                <CCardHeader className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <span>Activity</span>
+                  <div className="d-flex flex-wrap gap-1" role="group" aria-label="Activity view">
+                    {ACTIVITY_TABS.map((tab) => (
+                      <CButton
+                        key={tab.key}
+                        size="sm"
+                        color="secondary"
+                        variant={activityTab === tab.key ? undefined : "outline"}
+                        aria-pressed={activityTab === tab.key}
+                        onClick={() => setActivityTab(tab.key)}
+                      >
+                        {tab.label}
+                      </CButton>
+                    ))}
+                  </div>
+                </CCardHeader>
+                <CCardBody>
+                  {activityTab === "logins" ? (
+                    <ActivityTable
+                      key="logins"
+                      label="Sign-ins"
+                      filters={{ userName: userData.userName }}
+                      kind="LOGIN"
+                      showKind={false}
+                      showWho={false}
+                      refreshKey={activityVersion}
+                    />
+                  ) : null}
+                  {activityTab === "by" ? (
+                    <ActivityTable key="by" label="By this user" filters={{ userName: userData.userName }} showWho={false} refreshKey={activityVersion} />
+                  ) : null}
+                  {activityTab === "on" ? (
+                    <ActivityTable key="on" label="On this account" filters={{ entity: "user", entityReference: userData.userName }} refreshKey={activityVersion} />
+                  ) : null}
+                </CCardBody>
+              </CCard>
+            </CCol>
+          </CRow>
 
           {/* Additional Information */}
           <CRow>

@@ -28,6 +28,7 @@ const EventView = () => {
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
   const eventId = params.get("id");
+  const isNew = eventId === "0";
 
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -40,7 +41,7 @@ const EventView = () => {
     description: "",
     organizer: "",
     contactPerson: "",
-    contactDeails: "",
+    contactDetails: "",
   });
 
   useEffect(() => {
@@ -70,31 +71,28 @@ const EventView = () => {
     }));
   };
 
-  const handleImageChange = async (e) => {
-    const file = e.target.files[0];
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return; // picker cancelled
     const reader = new FileReader();
-    await reader.readAsDataURL(file);
-    let base64String = "";
-
     reader.onloadend = () => {
-      base64String = reader.result.replace("data:", "").replace(/^.+,/, "");
-      console.log(base64String);
-
-      setFormData((prevData) => ({
-        ...prevData,
-        coverImage: base64String,
-      }));
+      const base64String = String(reader.result || "").replace(/^data:[^,]*,/, "");
+      setFormData((prevData) => ({ ...prevData, coverImage: base64String }));
     };
+    reader.readAsDataURL(file);
   };
 
+  const errorText = (error) => error?.message || String(error);
+
   const handleSubmit = async (e) => {
-    if (eventId === "0") {
+    e.preventDefault();
+    if (isNew) {
       try {
         await uploadEvent(formData);
         alert("Event created successfully");
         navigate("/dashboard/portal_events");
       } catch (error) {
-        alert(error);
+        alert(errorText(error));
       }
     } else {
       try {
@@ -102,17 +100,18 @@ const EventView = () => {
         alert("Event updated successfully");
         navigate("/dashboard/portal_events");
       } catch (err) {
-        alert(err);
+        alert(errorText(err));
       }
     }
   };
 
   const handleEventDelete = async () => {
+    if (!window.confirm(`Delete "${formData.name || "this event"}"? This can't be undone.`)) return;
     try {
       await deleteEvent(formData.uid);
       navigate("/dashboard/portal_events");
     } catch (err) {
-      alert(err);
+      alert(errorText(err));
     }
   };
 
@@ -133,7 +132,7 @@ const EventView = () => {
       <CRow className="justify-content-center">
         <CCol xs="12" md="12">
           <CCard>
-            <CCardHeader>Create Event</CCardHeader>
+            <CCardHeader>{isNew ? "Create Event" : "Edit Event"}</CCardHeader>
             <CCardBody>
               <CForm onSubmit={handleSubmit}>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -145,7 +144,7 @@ const EventView = () => {
                     value={formData?.name}
                     onChange={handleInputChange}
                     className="w-100"
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -157,7 +156,7 @@ const EventView = () => {
                     value={formData?.date}
                     onChange={handleInputChange}
                     className="w-100"
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -169,7 +168,7 @@ const EventView = () => {
                     value={formData?.place}
                     onChange={handleInputChange}
                     className="w-100"
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -181,7 +180,7 @@ const EventView = () => {
                     value={formData?.time}
                     onChange={handleInputChange}
                     className="w-100"
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -193,7 +192,7 @@ const EventView = () => {
                     value={formData?.ticketPrice}
                     onChange={handleInputChange}
                     className="w-100"
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -214,7 +213,7 @@ const EventView = () => {
                     onChange={handleInputChange}
                     className="w-100"
                     style={{ height: "300px" }}
-                    required="true"
+                    required
                   />
                 </CInputGroup>
                 <CInputGroup className="mb-3 display-flex flex-column">
@@ -253,22 +252,14 @@ const EventView = () => {
 
                 <CInputGroup className="mb-3 w-100 ">
                   <CButtonGroup>
-                    <CButton
-                      color="primary"
-                      variant="outline"
-                      onClick={() => handleSubmit()}
-                    >
+                    <CButton color="primary" variant="outline" type="submit">
                       Save
                     </CButton>
-                    <CButton
-                      color="primary"
-                      variant="outline"
-                      onClick={() => {
-                        handleEventDelete(formData.uid);
-                      }}
-                    >
-                      Delete
-                    </CButton>
+                    {!isNew ? (
+                      <CButton color="primary" variant="outline" onClick={handleEventDelete}>
+                        Delete
+                      </CButton>
+                    ) : null}
                   </CButtonGroup>
                 </CInputGroup>
               </CForm>

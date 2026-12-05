@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { StyledFloatingQuickActions } from "./styledComponent";
 import { useAuth } from "../../contexts/AuthContext";
 import { LoginModal } from "../LoginModal";
+import { auth } from "../../firebase";
 import { toast } from "react-toastify";
 import { PET_LIMIT_MESSAGE } from "../../utils/Constants/petLimits";
 import { getCurrentUserPetCount, isAtPetLimit } from "../../utils/Functions/Pets/petLimitHelpers";
@@ -72,13 +73,21 @@ const FloatingQuickActions = () => {
     [handleAddPetAction, navigate]
   );
 
-  // After signing in from the login modal, continue with the action that opened it.
+  // After signing in from the login modal, continue with the action that opened it. AuthContext has the Firebase user
+  // as soon as sign-in starts, but the modal closes itself only once the Milo profile sync is done (or keeps itself
+  // open with an error and signs back out if it fails) — so wait for it to close; the action's API calls need the profile.
   useEffect(() => {
-    if (!currentUser || !pendingAction) return;
+    if (!currentUser || !pendingAction || isLoginModalOpen) return;
     runAction(pendingAction);
     setPendingAction("");
+  }, [currentUser, pendingAction, isLoginModalOpen, runAction]);
+
+  const closeLoginModal = () => {
     setIsLoginModalOpen(false);
-  }, [currentUser, pendingAction, runAction]);
+    // Closed after a successful sign-in: keep the action (the effect runs it once AuthContext has the user).
+    // Dismissed by the guest: drop it.
+    if (!auth.currentUser) setPendingAction("");
+  };
 
   const handleMenuAction = (action) => {
     if (!currentUser) {
@@ -91,7 +100,7 @@ const FloatingQuickActions = () => {
   return (
     <StyledFloatingQuickActions>
       <div className="floating-actions" ref={containerRef}>
-        <div className={`menu ${isOpen ? "open" : ""}`}>
+        <div id="quick-actions-menu" className={`menu ${isOpen ? "open" : ""}`}>
           {MENU_OPTIONS.map((label) => (
             <button
               key={label}
@@ -108,19 +117,15 @@ const FloatingQuickActions = () => {
           type="button"
           className={`fab ${isOpen ? "open" : ""}`}
           aria-label="Open quick actions"
+          aria-expanded={isOpen}
+          aria-controls="quick-actions-menu"
           onClick={() => setIsOpen((prev) => !prev)}
         >
           +
         </button>
       </div>
 
-      <LoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => {
-          setIsLoginModalOpen(false);
-          setPendingAction("");
-        }}
-      />
+      <LoginModal isOpen={isLoginModalOpen} onClose={closeLoginModal} />
     </StyledFloatingQuickActions>
   );
 };

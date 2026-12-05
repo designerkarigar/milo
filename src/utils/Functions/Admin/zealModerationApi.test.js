@@ -1,4 +1,4 @@
-import { deleteZealAsAdmin, fetchAllZeals, moderateZeal, moderationState } from "./zealModerationApi";
+import { deleteZealAsAdmin, fetchAllZeals, fetchZealComments, moderateZeal, moderationState, removeZealComment } from "./zealModerationApi";
 import { apiClient } from "../Api/apiClient";
 import { fetchEntireCollection } from "../Api/fetchEntireCollection";
 import { errorResponse, httpError, missingRouteError, okResponse } from "../../../testSupport/apiResponses";
@@ -65,6 +65,24 @@ describe("moderateZeal", () => {
     await expect(moderateZeal("IMAGE", "z1", "unblock")).resolves.toEqual({ fallbackUsed: true });
     apiClient.put.mockRejectedValueOnce(missingRouteError()).mockRejectedValueOnce(httpError(500, {}, ""));
     await expect(moderateZeal("IMAGE", "z1", "unblock")).rejects.toThrow("We couldn't update this post.");
+  });
+});
+
+describe("comments", () => {
+  it("fetchZealComments reads the kind's metadata table (all members, oldest first)", async () => {
+    apiClient.get.mockResolvedValue(okResponse([{ userName: "b", comment: "two", crdt: 2 }, { userName: "a", comment: "one", crdt: 1 }]));
+    await expect(fetchZealComments("VIDEO", "v 1")).resolves.toEqual([{ userName: "a", comment: "one", crdt: 1 }, { userName: "b", comment: "two", crdt: 2 }]);
+    expect(apiClient.get).toHaveBeenCalledWith("/comments/video_zeal/v%201", { params: { useQueryFilter: true, pageSize: 100 } });
+  });
+
+  it("removeZealComment names the author; 'not found' means it was already removed; other errors surface", async () => {
+    apiClient.delete.mockResolvedValueOnce(okResponse(null));
+    await expect(removeZealComment("IMAGE", "z 1", "spammer")).resolves.toEqual({ alreadyRemoved: false });
+    expect(apiClient.delete).toHaveBeenCalledWith("/comments/static_zeal/z%201", { params: { userName: "spammer" } });
+    apiClient.delete.mockResolvedValueOnce(errorResponse("No record found for given filter."));
+    await expect(removeZealComment("IMAGE", "z1", "x")).resolves.toEqual({ alreadyRemoved: true });
+    apiClient.delete.mockResolvedValueOnce(errorResponse("User not authorized to perform this operation"));
+    await expect(removeZealComment("IMAGE", "z1", "x")).rejects.toThrow("User not authorized to perform this operation");
   });
 });
 

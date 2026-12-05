@@ -42,8 +42,9 @@ export const AdoptionRequests = () => {
   const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(async (role) => {
-    setLoading(true);
+  // `silent`: refresh after an action — keep the current list on screen instead of "Loading…".
+  const load = useCallback(async (role, { silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const list = await listAdoptionRequests(role);
       setRows(list);
@@ -71,7 +72,7 @@ export const AdoptionRequests = () => {
     try {
       await updateAdoptionStatus(row.uid, status);
       toast.success(done);
-      await load(tab);
+      await load(tab, { silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

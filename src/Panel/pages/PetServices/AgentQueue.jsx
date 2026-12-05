@@ -129,9 +129,10 @@ const AgentQueue = () => {
   }, []);
 
   const latestRequest = useRef(0);
-  const loadRows = useCallback(async () => {
+  // `silent`: refresh after an action — keep the current rows on screen instead of showing the loader.
+  const loadRows = useCallback(async ({ silent = false } = {}) => {
     const request = ++latestRequest.current; // a slower, older reply must not overwrite the current filter's rows
-    setRows(null);
+    if (!silent) setRows(null);
     try {
       const list = await tab.load({ scope, me, status, pageNo, pageSize: PAGE_SIZE });
       if (request === latestRequest.current) setRows(list);
@@ -160,7 +161,7 @@ const AgentQueue = () => {
     try {
       await work();
       toast.success(success);
-      await Promise.all([loadRows(), loadStats()]);
+      await Promise.all([loadRows({ silent: true }), loadStats()]);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -176,7 +177,7 @@ const AgentQueue = () => {
     } catch (err) {
       toast.error(err.message);
       setBusy("");
-      loadRows();
+      loadRows({ silent: true });
     }
   };
 

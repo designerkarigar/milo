@@ -79,5 +79,9 @@ export const useScrollPagedRows = (loadPage, { pageSize = 50, keyOf = byUid } = 
     fetchNext();
   }, [fetchNext]);
 
-  return { rows, hasMore, loading, loadingMore, error, loadMore: fetchNext, loadAll, retry };
+  // After a row action: change one row's fields, or drop it, in place (no reload, scroll position kept).
+  const updateRow = useCallback((key, patch) => setRows((prev) => prev.map((row) => (keyOf(row) === key ? { ...row, ...patch } : row))), [keyOf]);
+  const removeRow = useCallback((key) => setRows((prev) => prev.filter((row) => keyOf(row) !== key)), [keyOf]);
+
+  return { rows, hasMore, loading, loadingMore, error, loadMore: fetchNext, loadAll, retry, updateRow, removeRow };
 };

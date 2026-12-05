@@ -10,11 +10,16 @@ import {
   unwrapRecord,
 } from "./apiClient";
 import { getAuthToken } from "../Authentication/getAuthToken";
+import { noticeAccountSuspension } from "../Users/accountSuspension";
 import { errorResponse, httpError, missingRouteError, okResponse } from "../../../testSupport/apiResponses";
 
 jest.mock("../Authentication/getAuthToken", () => ({ getAuthToken: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
+
+it("the shared client announces account-suspension refusals (response interceptor)", () => {
+  expect(apiClient.interceptors.response.handlers.some((h) => h && h.fulfilled === noticeAccountSuspension)).toBe(true);
+});
 
 describe("attachAuthToken (request interceptor)", () => {
   it("is registered on the shared client", () => {

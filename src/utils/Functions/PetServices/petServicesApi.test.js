@@ -158,12 +158,21 @@ describe("every request function: method, action, params/body and what it return
   it("every exported request function is covered by a case above or another test", () => {
     const covered = new Set([
       ...CASES.map(([name]) => name.split(" ")[0]),
-      "callPetService", "claimWorkItem", "getPetRegistration", "getCurrentPetRegistration", "reviewPetRegistration", "recordInsurancePayment",
+      "callPetService", "createPetServiceCaller", "claimWorkItem", "getPetRegistration", "getCurrentPetRegistration", "reviewPetRegistration", "recordInsurancePayment",
       "uploadPolicyDocument", "listAppointments", "updateAppointmentStatus", "saveDocumentRequirementsSetting", "listAllAppointmentCenters", "listPetRegistrations",
     ]);
     const pure = new Set(["PetServiceError", "cleanParams", "queueQuery", "requirementsKey", "isVersionConflict"]);
     const functions = Object.entries(api).filter(([n, v]) => typeof v === "function" && !pure.has(n)).map(([n]) => n);
     expect(functions.filter((n) => !covered.has(n))).toEqual([]);
+  });
+
+  it("createPetServiceCaller: each caller only knows its own action table", async () => {
+    const ownerOnly = api.createPetServiceCaller({ bookAppointment: "post" });
+    apiClient.post.mockResolvedValue(ok({ record: { uid: "b1" } }));
+    expect((await ownerOnly("bookAppointment", { body: { petId: "p1" } })).record).toEqual({ uid: "b1" });
+    expect(apiClient.post).toHaveBeenLastCalledWith("/petServices/bookAppointment", { petId: "p1" }, { params: {} });
+    await expect(ownerOnly("reviewPetRegistration")).rejects.toThrow("Unknown pet-services action reviewPetRegistration.");
+    await expect(api.callPetService("bookAppointment")).rejects.toThrow("Unknown pet-services action bookAppointment.");
   });
 
   it("list functions return [] when the reply has no list", async () => {

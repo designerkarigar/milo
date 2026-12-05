@@ -42,6 +42,8 @@ import LostFoundSightingDetailPage from "./pages/LostFound/LostFoundSightingDeta
 import LostFoundMatchRequestsHubPage from "./pages/LostFound/LostFoundMatchRequestsHub";
 import LostFoundMatchChatStubPage from "./pages/LostFound/LostFoundMatchChatStub";
 import MyBookingsPage from "./pages/MyBookings/index";
+import PetInsuranceHubPage from "./pages/PetInsurance/PetInsuranceHub";
+import PetJourneyPage from "./pages/PetInsurance/PetJourney";
 import BookingCheckoutPage from "./pages/BookingCheckout/index";
 import VetBookingCheckoutPage from "./pages/VetBookingCheckout/index";
 import PanelLogin from "./Panel/pages/Login";
@@ -60,6 +62,7 @@ import Oversight from "./Panel/pages/Oversight";
 import BroadcastConsole from "./Panel/pages/BroadcastConsole";
 import DirectoryAdmin from "./Panel/pages/DirectoryAdmin";
 import SupportView from "./Panel/pages/SupportView";
+import ActivityLog from "./Panel/pages/ActivityLog";
 import AgentQueue from "./Panel/pages/PetServices/AgentQueue";
 import RegistrationDetail from "./Panel/pages/PetServices/RegistrationDetail";
 import ApplicationDetail from "./Panel/pages/PetServices/ApplicationDetail";
@@ -202,6 +205,14 @@ export const routesConfig = [
   {
     path: "/my-bookings",
     Component: MyBookingsPage,
+  },
+  {
+    path: "/pet-insurance",
+    Component: PetInsuranceHubPage,
+  },
+  {
+    path: "/pet-insurance/:petId",
+    Component: PetJourneyPage,
   },
   {
     path: "/pet/:petId",
@@ -366,6 +377,10 @@ export const dashboardRoutesConfig = [
   {
     path: "/dashboard/support-view",
     Component: SupportView,
+  },
+  {
+    path: "/dashboard/activity",
+    Component: ActivityLog,
   },
   // Pet registration + insurance (agents and admins; setup is admin-only).
   {

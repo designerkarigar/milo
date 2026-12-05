@@ -23,13 +23,18 @@ export const StyledFloatingQuickActions = styled.div`
     transform: translateY(10px) scale(0.95);
     transform-origin: bottom right;
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    /* Hidden (not just transparent) when closed, so its buttons aren't focusable or announced; visibility flips
+       after the fade-out. */
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   }
 
   .menu.open {
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity 0.2s ease, transform 0.2s ease;
   }
 
   .menu-item {

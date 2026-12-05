@@ -82,8 +82,6 @@ export const PortalView = () => {
     quill.on("text-change", async function (delta, source) {
       if (source !== "user" || isReplacingImageRef.current) return;
 
-      console.log(delta, source);
-
       let index = 0;
       for (const op of delta.ops) {
         if (op?.retain) {
@@ -109,7 +107,6 @@ export const PortalView = () => {
             }
 
             pendingUploadsRef.current.add(localImageSrc);
-            console.log("uploading");
             const uploadedUrl = await uploadImage(localImageSrc);
 
             isReplacingImageRef.current = true;
@@ -208,12 +205,13 @@ export const PortalView = () => {
 
   const handleDelete = async (event) => {
     event.preventDefault();
-    if (id !== "0") {
+    if (!window.confirm(`Delete "${blogTitle.trim() || "this blog"}"? This can't be undone.`)) return;
+    try {
       await deleteBlog(id);
       alert("Blog deleted");
       navigate("/dashboard/portal_blogs");
-    } else {
-      alert("No blog exist yet");
+    } catch (error) {
+      alert(`Error deleting blog: ${error?.response?.data?.message ?? error?.message ?? String(error)}`);
     }
   };
 
@@ -241,9 +239,11 @@ export const PortalView = () => {
         />
         <div ref={quillRef} className="editor"></div>
         <div className="Buttons">
-          <button type="button" onClick={handleDelete}>
-            Delete
-          </button>
+          {id !== "0" ? (
+            <button type="button" onClick={handleDelete}>
+              Delete
+            </button>
+          ) : null}
           <button type="button" onClick={handleSubmit}>
             Submit
           </button>

@@ -61,7 +61,7 @@ use dedicated test matches for note tests.
 
 | Layer | Tool | Coverage today | When |
 |---|---|---|---|
-| Unit (web) | Jest via `react-scripts test` | 35 suites / 418 tests, 22.9% statements (2026-12-03; baseline 15.3%). API-helper tests mock only the HTTP methods: `jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule())` + `okResponse` / `errorResponse` / `httpError` — the real response parsing (`Api/apiResponse.js`) runs. Coverage excludes `src/testSupport/**` (package.json `jest`) | Every change |
+| Unit (web) | Jest via `react-scripts test` | 138 suites / 1,468 tests, **87.5% statements / 82.9% branches** (2026-12-04; baseline 15.3%): pages 89.6%, components 95.4%, contexts 100%, Panel 93.8%, utils 80.7%. Page/flow tests render at a URL with `src/testSupport/renderRoute.jsx` (+ `dom.js`, `dates.js`); Panel tests reuse `Panel/pages/PetServices/testing/{render.jsx,mocks.js}`. API-helper tests mock only the HTTP methods: `jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule())` + `okResponse` / `errorResponse` / `httpError` — the real response parsing (`Api/apiResponse.js`) runs. Coverage excludes `src/testSupport/**` (package.json `jest`) | Every change |
 | Backend | `node --test` in milo-api | 244+ tests | Every backend change |
 | **Workflow (API, multi-persona)** | **`scripts/workflow-tests/run.mjs`** (§3.1) | **139 checks** across 13 flows — journeys J1, J2, J4–J7 and the rows listed in §3.1 | **After each milo-api deploy / gateway import** |
 | Data checks | `scripts/data-checks/broken-images.mjs` | Every stored image reference (12 collections) resolved like the web and probed | After data imports / before a release |

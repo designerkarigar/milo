@@ -19,8 +19,9 @@ export const MyListings = () => {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // `silent`: refresh after an action — keep the current list on screen instead of "Loading…".
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       setItems(await fetchMyListings());
     } catch {
@@ -44,7 +45,7 @@ export const MyListings = () => {
       await updateListing(editing.type, editing.uid, editing.form);
       toast.success("Listing updated.");
       setEditing(null);
-      await load();
+      await load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -58,7 +59,7 @@ export const MyListings = () => {
     try {
       await deleteListing(type, record.uid);
       toast.success("Listing removed.");
-      await load();
+      await load({ silent: true });
     } catch (error) {
       toast.error(error.message);
     } finally {

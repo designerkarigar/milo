@@ -33,9 +33,10 @@ if (unknown.length) {
 }
 
 const started = Date.now();
-const { tokens, problems } = await signInPersonas({ api, appRoot: APP_ROOT, qaAccountsFile: arg("qa-accounts-file") || process.env.QA_ACCOUNTS_FILE });
+const { tokens, problems, signInAgain } = await signInPersonas({ api, appRoot: APP_ROOT, qaAccountsFile: arg("qa-accounts-file") || process.env.QA_ACCOUNTS_FILE });
 problems.forEach((p) => console.log(`! ${p}`));
 const ctx = createContext({ api, tokens });
+ctx.signInAgain = signInAgain;
 ctx.roles = {};
 for (const who of Object.keys(tokens)) {
   if (!tokens[who]) continue;

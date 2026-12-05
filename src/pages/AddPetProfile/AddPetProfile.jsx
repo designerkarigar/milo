@@ -39,7 +39,7 @@ const DetailRow = ({
         <strong>{value || "—"}</strong>
       )}
       {canEdit && !isEditing ? (
-        <button type="button" className="edit-btn" onClick={onStartEdit}>
+        <button type="button" className="edit-btn" onClick={onStartEdit} aria-label={`Edit ${label}`}>
           ✎
         </button>
       ) : null}
@@ -234,6 +234,7 @@ export const AddPetProfile = () => {
                       <button
                         type="button"
                         className="edit-btn"
+                        aria-label="Edit about"
                         onClick={() =>
                           setEditableFields((prev) => ({ ...prev, description: true }))
                         }
@@ -243,6 +244,7 @@ export const AddPetProfile = () => {
                     ) : null}
                     {editableFields.description ? (
                       <textarea
+                        aria-label="About"
                         value={manualValues.description}
                         onChange={(event) =>
                           handleDetailChange("description", event.target.value)

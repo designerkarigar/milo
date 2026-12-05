@@ -22,6 +22,11 @@ const toUserRow = (data) => ({
   verified: data.verified?.toString() || "false",
   userName: data.userName || "N/A",
   crdt: data.crdt,
+  // Server-recorded sign-in (token auth_time of the latest sign-in); absent until they sign in after the B6 release.
+  lastLoginAt: data.lastLoginAt || null,
+  suspended: data.suspended === true,
+  // Admin accounts can't be suspended, so the list offers no Suspend… for them.
+  isAdmin: data.customRole === "admin",
 });
 
 /** Admin: one page of user accounts (the admin's own on page 0), mapped for the grid. Users are keyed by userName. */

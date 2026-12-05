@@ -1,6 +1,6 @@
 import { MAX_BODY, MAX_TITLE, buildTriggerBody, runBookingRemindersNow, sendBroadcast, summarizeResult, validateBroadcast } from "./broadcastApi";
 import { apiClient } from "../Api/apiClient";
-import { errorResponse, httpError, okResponse } from "../../../testSupport/apiResponses";
+import { errorResponse, httpError } from "../../../testSupport/apiResponses";
 
 jest.mock("../Api/apiClient", () => require("../../../testSupport/apiResponses").mockApiClientModule());
 
