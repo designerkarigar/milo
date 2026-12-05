@@ -3,33 +3,43 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import {
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
   RecaptchaVerifier,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
   signOut,
+  FacebookAuthProvider,
 } from "firebase/auth";
 import LoginModal from "./LoginModal";
 import { auth } from "../../firebase";
 import { syncMiloProfileAfterFirebaseAuth } from "../../utils/Functions/Authentication/syncMiloProfileAfterFirebaseAuth";
 import { containerOf } from "../../testSupport/dom";
 
-jest.mock("firebase/auth", () => ({
-  signInWithEmailAndPassword: jest.fn(),
-  createUserWithEmailAndPassword: jest.fn(),
-  signInWithPopup: jest.fn(),
-  sendPasswordResetEmail: jest.fn(),
-  signInWithPhoneNumber: jest.fn(),
-  signOut: jest.fn(),
-  RecaptchaVerifier: jest.fn(),
-  GoogleAuthProvider: function GoogleAuthProvider() {
-    this.providerId = "google.com";
-  },
-  FacebookAuthProvider: function FacebookAuthProvider() {
+jest.mock("firebase/auth", () => {
+  function MockFacebookAuthProvider() {
     this.providerId = "facebook.com";
-  },
-}));
+  }
+  MockFacebookAuthProvider.credentialFromError = jest.fn();
+
+  return {
+    signInWithEmailAndPassword: jest.fn(),
+    createUserWithEmailAndPassword: jest.fn(),
+    signInWithPopup: jest.fn(),
+    sendPasswordResetEmail: jest.fn(),
+    signInWithPhoneNumber: jest.fn(),
+    signOut: jest.fn(),
+    linkWithCredential: jest.fn(),
+    fetchSignInMethodsForEmail: jest.fn(),
+    RecaptchaVerifier: jest.fn(),
+    GoogleAuthProvider: function GoogleAuthProvider() {
+      this.providerId = "google.com";
+    },
+    FacebookAuthProvider: MockFacebookAuthProvider,
+  };
+});
 jest.mock("../../firebase", () => ({ auth: { currentUser: null } }));
 jest.mock("../../utils/Functions/Authentication/syncMiloProfileAfterFirebaseAuth", () => ({ syncMiloProfileAfterFirebaseAuth: jest.fn() }));
 
@@ -59,6 +69,10 @@ beforeEach(() => {
   localStorage.clear();
   syncMiloProfileAfterFirebaseAuth.mockResolvedValue(undefined);
   RecaptchaVerifier.mockImplementation(verifier);
+  fetchSignInMethodsForEmail.mockResolvedValue([]);
+  linkWithCredential.mockResolvedValue({ user });
+  FacebookAuthProvider.credentialFromError.mockReturnValue({ providerId: "facebook.com" });
+  signOut.mockResolvedValue(undefined);
 });
 
 it("renders nothing when closed", () => {
@@ -207,7 +221,6 @@ describe("Google and Facebook", () => {
 
   it.each([
     ["Continue with Google", { code: "auth/popup-closed-by-user" }, "Sign-in popup was closed."],
-    ["Continue with Facebook", { code: "auth/account-exists-with-different-credential" }, "An account already exists with this email using a different sign-in method."],
     ["Continue with Google", new Error("Popup blocked"), "Popup blocked"],
     ["Continue with Facebook", {}, "An error occurred. Please try again."],
   ])("%s failures are explained (%j)", async (button, failure, message) => {
@@ -217,6 +230,141 @@ describe("Google and Facebook", () => {
     await waitFor(() => expect(alertText()).toBe(message));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: button })).toBeEnabled();
+  });
+});
+
+describe("Facebook account linking", () => {
+  const pendingCredential = { providerId: "facebook.com", secret: "do-not-log" };
+  const existingConflict = {
+    code: "auth/account-exists-with-different-credential",
+    customData: { email: "a@x.org" },
+  };
+
+  const openLinkingDialog = async (methods = []) => {
+    FacebookAuthProvider.credentialFromError.mockReturnValue(pendingCredential);
+    fetchSignInMethodsForEmail.mockResolvedValue(methods);
+    signInWithPopup.mockRejectedValueOnce(existingConflict);
+    const onClose = show();
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+    expect(await screen.findByRole("heading", { name: "Connect Facebook" })).toBeInTheDocument();
+    return onClose;
+  };
+
+  it("opens the linking dialog instead of a dead-end error", async () => {
+    const onClose = await openLinkingDialog(["google.com", "password"]);
+    expect(FacebookAuthProvider.credentialFromError).toHaveBeenCalledWith(existingConflict);
+    expect(fetchSignInMethodsForEmail).toHaveBeenCalledWith(auth, "a@x.org");
+    expect(screen.getByText(/existing Milo account/i)).toBeInTheDocument();
+    expect(screen.getByText("a@x.org")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("a@x.org");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(linkWithCredential).not.toHaveBeenCalled();
+  });
+
+  it("falls back to Google and email/password when enumeration protection hides methods", async () => {
+    await openLinkingDialog([]);
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+  });
+
+  it("links Facebook after email sign-in, syncs the Milo profile, and closes", async () => {
+    const onClose = await openLinkingDialog(["password"]);
+    signInWithEmailAndPassword.mockResolvedValue({ user });
+    auth.currentUser = user;
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
+    fireEvent.submit(screen.getByLabelText("Email").form);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(signInWithEmailAndPassword).toHaveBeenCalledWith(auth, "a@x.org", "secret1");
+    expect(linkWithCredential).toHaveBeenCalledWith(user, pendingCredential);
+    expect(syncMiloProfileAfterFirebaseAuth).toHaveBeenCalledWith(user);
+    expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  it("links Facebook after Google sign-in on the existing account", async () => {
+    const onClose = await openLinkingDialog(["google.com"]);
+    signInWithPopup.mockResolvedValueOnce({ user });
+    auth.currentUser = user;
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(linkWithCredential).toHaveBeenCalledWith(user, pendingCredential);
+    expect(syncMiloProfileAfterFirebaseAuth).toHaveBeenCalledWith(user);
+  });
+
+  it("rejects the wrong Google account without linking", async () => {
+    await openLinkingDialog(["google.com"]);
+    const wrongUser = { uid: "other", email: "other@x.org" };
+    signInWithPopup.mockResolvedValueOnce({ user: wrongUser });
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    await waitFor(() =>
+      expect(alertText()).toMatch(/doesn't match|Sign in with the Milo account for a@x\.org/i)
+    );
+    expect(linkWithCredential).not.toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledWith(auth);
+    expect(syncMiloProfileAfterFirebaseAuth).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Connect Facebook" })).toBeInTheDocument();
+  });
+
+  it("explains an expired Facebook credential and leaves linking", async () => {
+    const onClose = await openLinkingDialog(["password"]);
+    signInWithEmailAndPassword.mockResolvedValue({ user });
+    linkWithCredential.mockRejectedValue({ code: "auth/invalid-credential" });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
+    fireEvent.submit(screen.getByLabelText("Email").form);
+    await waitFor(() => expect(alertText()).toMatch(/Facebook sign-in expired/i));
+    expect(signOut).toHaveBeenCalledWith(auth);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Connect Facebook" })).toBeNull();
+  });
+
+  it("explains credential-already-in-use without creating a duplicate session", async () => {
+    await openLinkingDialog(["password"]);
+    signInWithEmailAndPassword.mockResolvedValue({ user });
+    linkWithCredential.mockRejectedValue({ code: "auth/credential-already-in-use" });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
+    fireEvent.submit(screen.getByLabelText("Email").form);
+    await waitFor(() => expect(alertText()).toMatch(/already connected to a different Milo account/i));
+    expect(signOut).toHaveBeenCalledWith(auth);
+    expect(syncMiloProfileAfterFirebaseAuth).not.toHaveBeenCalled();
+  });
+
+  it("treats provider-already-linked as success and finishes login", async () => {
+    const onClose = await openLinkingDialog(["password"]);
+    signInWithEmailAndPassword.mockResolvedValue({ user });
+    auth.currentUser = user;
+    linkWithCredential.mockRejectedValue({ code: "auth/provider-already-linked" });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
+    fireEvent.submit(screen.getByLabelText("Email").form);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(syncMiloProfileAfterFirebaseAuth).toHaveBeenCalledWith(user);
+  });
+
+  it("Cancel returns to the normal login form", async () => {
+    await openLinkingDialog(["google.com", "password"]);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue with Facebook" })).toBeInTheDocument();
+  });
+
+  it("closing the modal clears linking without finishing login", async () => {
+    const onClose = await openLinkingDialog(["password"]);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(linkWithCredential).not.toHaveBeenCalled();
+    expect(syncMiloProfileAfterFirebaseAuth).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a plain error when the pending credential cannot be recovered", async () => {
+    FacebookAuthProvider.credentialFromError.mockReturnValue(null);
+    signInWithPopup.mockRejectedValue(existingConflict);
+    const onClose = show();
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+    await waitFor(() =>
+      expect(alertText()).toMatch(/account already exists.*different sign-in method/i)
+    );
+    expect(screen.queryByRole("heading", { name: "Connect Facebook" })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

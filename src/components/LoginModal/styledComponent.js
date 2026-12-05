@@ -392,5 +392,96 @@ export const StyledLoginModal = styled.div`
   #recaptcha-container {
     display: none;
   }
+
+  .account-linking {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .account-linking-badge {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: #1a1a1a;
+    background: #ffd84d;
+    box-shadow: 0 0 0 4px rgba(108, 59, 245, 0.15);
+  }
+
+  .account-linking-header {
+    margin-bottom: 0;
+
+    h2 {
+      color: #6c3bf5;
+    }
+
+    p {
+      color: #555;
+      line-height: 1.5;
+
+      strong {
+        color: #1a1a1a;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .account-linking-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .account-linking-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #666;
+  }
+
+  .linking-submit-btn {
+    background: linear-gradient(135deg, #6c3bf5 0%, #5429d4 100%);
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 6px 20px rgba(108, 59, 245, 0.35);
+    }
+  }
+
+  .account-linking-cancel {
+    padding: 10px 20px;
+    background: white;
+    color: #6c3bf5;
+    border: 2px solid #6c3bf5;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f5f1ff;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  .account-linking .form-group input:focus {
+    border-color: #6c3bf5;
+    box-shadow: 0 0 0 3px rgba(108, 59, 245, 0.12);
+  }
+
+  .account-linking .social-btn:hover:not(:disabled) {
+    border-color: #6c3bf5;
+    box-shadow: 0 4px 12px rgba(108, 59, 245, 0.2);
+  }
 `;
 
