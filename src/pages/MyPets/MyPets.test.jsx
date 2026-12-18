@@ -6,6 +6,9 @@ import { useAuth } from "../../contexts/AuthContext";
 import { getPets } from "../../utils/Functions/Pets/getPets";
 import { getPetById } from "../../utils/Functions/Pets/getPetById";
 import { currentLocation, renderRoute } from "../../testSupport/renderRoute";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../../components/Navbar", () => () => null);
@@ -49,6 +52,16 @@ it("shows the first pet's card with all details", async () => {
   expect(screen.getByText("Matching Enabled:")).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "Bruno" })).toHaveAttribute("src", "https://img/bruno.jpg");
   expect(getPetById).not.toHaveBeenCalled(); // adoption flag already on the list row
+});
+
+it("a raw (private) S3 URL in profilePhoto is rewritten to the CDN, not rendered as-is", async () => {
+  getPets.mockResolvedValue([
+    { ...bruno, profilePhoto: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/p1/cover.jpg" },
+  ]);
+  open();
+  const img = await screen.findByRole("img", { name: "Bruno" });
+  expect(img.getAttribute("src")).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(img).toHaveAttribute("src", `${cdnBase}p1/cover.jpg`);
 });
 
 it("browses with next / previous / indicators, wrapping around", async () => {

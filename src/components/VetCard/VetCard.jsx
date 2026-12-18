@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledVetCard } from "./styledComponent";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const VetCard = ({ vet, onClick, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const VetCard = ({ vet, onClick, onLoginRequired }) => {
     return photo?.url || "";
   };
 
-  const imageUrl = getImageUrl();
+  const imageUrl = resolveS3UrlForDisplay(getImageUrl());
   const location = vet.location?.city || vet.location?.address || "N/A";
   const fee = vet.consultationFee ? `₹${vet.consultationFee}` : "N/A";
   const rating = Number(vet.summary?.rating) || 0;

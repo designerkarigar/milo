@@ -17,6 +17,7 @@ import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
 import { useImageModal, formatDate, asList, parseList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateVet } from "../../../utils/Functions/Vets/updateVet";
+import { resolveS3UrlForDisplay } from "../../../utils/Functions/Others/resolveS3Url";
 
 /** `onChanged` re-fetches the record after a save / verification (DetailPage), without reloading the page. */
 const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
@@ -191,7 +192,7 @@ const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
                       <div className="text-center">
                         <h6>Profile Photo</h6>
                         <img
-                          src={initialData.profilePhoto}
+                          src={resolveS3UrlForDisplay(initialData.profilePhoto)}
                           alt="Profile"
                           style={{
                             width: "100%",
@@ -201,7 +202,7 @@ const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
                             border: "2px solid #dee2e6",
                             cursor: "pointer",
                           }}
-                          onClick={() => openImageModal(initialData.profilePhoto)}
+                          onClick={() => openImageModal(resolveS3UrlForDisplay(initialData.profilePhoto))}
                           onError={(e) => {
                             e.target.style.display = "none";
                           }}
@@ -592,7 +593,7 @@ const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
                             )}
                           </div>
                           <img
-                            src={photo.url}
+                            src={resolveS3UrlForDisplay(photo.url)}
                             alt={`Gallery item ${idx + 1}`}
                             style={{
                               width: "100%",
@@ -608,7 +609,7 @@ const VetDetailPage = ({ data: initialData, onChanged = async () => {} }) => {
                                 : "2px solid #dee2e6",
                               cursor: "pointer",
                             }}
-                            onClick={() => openImageModal(photo.url)}
+                            onClick={() => openImageModal(resolveS3UrlForDisplay(photo.url))}
                             onError={(e) => {
                               e.target.style.display = "none";
                             }}

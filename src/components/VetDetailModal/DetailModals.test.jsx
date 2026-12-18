@@ -6,6 +6,10 @@ import CrecheDetailModal from "../CrecheDetailModal/CrecheDetailModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { currentLocation, currentLocationState, renderRoute } from "../../testSupport/renderRoute";
 import { containerOf } from "../../testSupport/dom";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
+const RAW_S3_URL = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/private.jpg";
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../EntityReviews", () => ({ serviceType, serviceUID }) => <p>{`Reviews for ${serviceType}/${serviceUID}`}</p>);
@@ -48,11 +52,20 @@ describe.each([
     show();
     expect(dialog().getByText("✓ Verified")).toBeInTheDocument();
     details.forEach((text) => expect(dialog().getAllByText(text)[0]).toBeInTheDocument());
-    expect(dialog().getByAltText(name)).toHaveAttribute("src", cover);
+    // Photo fields are stored as bare object keys or raw S3 URLs; the modal must resolve them through the
+    // CDN (resolveS3UrlForDisplay), never render them as-is — a raw S3 URL 404s/ORB-blocks on a private bucket.
+    expect(dialog().getByAltText(name)).toHaveAttribute("src", `${cdnBase}${cover}`);
     expect(dialog().getByRole("heading", { name: "Photos" })).toBeInTheDocument();
     expect(dialog().queryByAltText(/id\.jpg/)).toBeNull();
     expect(dialog().getAllByRole("img").map((i) => i.getAttribute("src"))).not.toContain("id.jpg");
     expect(dialog().getByText(`Reviews for ${serviceType}/${record.uid}`)).toBeInTheDocument();
+  });
+
+  it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", () => {
+    show({ profilePhoto: RAW_S3_URL, photos: [{ url: "id.jpg", isIdProof: true }, { url: RAW_S3_URL }] });
+    const images = dialog().getAllByRole("img").map((i) => i.getAttribute("src"));
+    expect(images.every((src) => !src.includes("s3.ap-south-1.amazonaws.com"))).toBe(true);
+    expect(images).toContain(`${cdnBase}u1/private.jpg`);
   });
 
   it("a sparse listing shows N/A and skips empty sections", () => {

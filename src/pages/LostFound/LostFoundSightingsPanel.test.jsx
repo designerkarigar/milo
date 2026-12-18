@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import "@testing-library/jest-dom";
 import { LostFoundSightingsPanel } from "./LostFoundSightingsPanel";
 import { containerOf } from "../../testSupport/dom";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 // jsdom has no PointerEvent; without it fireEvent.pointer* drops button/clientX/clientY.
 if (!window.PointerEvent) {
@@ -110,6 +113,14 @@ it("expanding a card shows details, the map and the detail link; tapping again c
 
   fireEvent.click(screen.getByRole("button", { expanded: true }));
   expect(screen.queryByRole("button", { name: "Open map" })).toBeNull();
+});
+
+it("a raw (private) S3 photoUrl is rewritten to the CDN, not rendered as-is", () => {
+  render(panel({ sightings: [sighting({ photoUrl: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/s1/photo.jpg" })] }));
+  fireEvent.click(screen.getByRole("button", { expanded: false }));
+  const src = screen.getByRole("img", { name: "Sighting" }).getAttribute("src");
+  expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(src).toBe(`${cdnBase}s1/photo.jpg`);
 });
 
 it("no map without coordinates; a witness who opted out is marked", () => {

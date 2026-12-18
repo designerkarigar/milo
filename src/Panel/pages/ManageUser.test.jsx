@@ -3,6 +3,9 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import "@testing-library/jest-dom";
 import { toast } from "react-toastify";
 import ManageUser from "./ManageUser";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 import { getUserInfo } from "../../utils/Functions/Users/getUserInfo";
 import { updateUserVerification } from "../../utils/Functions/Users/updateUserVerification";
 import { setUserSuspended } from "../../utils/Functions/Admin/userSuspensionApi";
@@ -86,6 +89,21 @@ it("a sparse record falls back to N/A and hides empty sections", async () => {
   expect(screen.queryByText(/^Devices/)).toBeNull();
   expect(screen.queryByText("Photos Gallery")).toBeNull();
   expect(screen.getByRole("button", { name: "✓ Verified" })).toBeInTheDocument();
+});
+
+it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", async () => {
+  getUserInfo.mockResolvedValue({
+    userName: "asha",
+    profilePhoto: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/profile.jpg",
+    photos: [{ url: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/gallery1.jpg" }],
+  });
+  open("asha");
+  const profileSrc = await screen.findByRole("img", { name: "Profile" }).then((img) => img.getAttribute("src"));
+  expect(profileSrc).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(profileSrc).toBe(`${cdnBase}u1/profile.jpg`);
+  const gallerySrc = screen.getByRole("img", { name: "Gallery item 1" }).getAttribute("src");
+  expect(gallerySrc).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(gallerySrc).toBe(`${cdnBase}u1/gallery1.jpg`);
 });
 
 it("explains when no user is selected or the user doesn't exist, with a way back", async () => {

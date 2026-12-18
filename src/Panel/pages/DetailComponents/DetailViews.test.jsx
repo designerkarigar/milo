@@ -16,6 +16,12 @@ import { updateNGO } from "../../../utils/Functions/ngo/updateNGO";
 import { updateService } from "../../../utils/Functions/services/updateService";
 import { currentLocation, renderRoute } from "../../../testSupport/renderRoute";
 import { containerOf } from "../../../testSupport/dom";
+import { StaticMediaBaseUrl } from "../../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
+const RAW_S3_PROFILE = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/profile.jpg";
+const RAW_S3_GALLERY = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/gallery1.jpg";
+const RAW_S3_GOVT_ID = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/govtid.jpg";
 
 jest.mock("react-toastify", () => require("../PetServices/testing/mocks").toastMock());
 jest.mock("../../../utils/Functions/Users/updateUserVerification", () => ({ updateUserVerification: jest.fn() }));
@@ -128,6 +134,23 @@ describe.each(VIEWS)("$kind detail", (cfg) => {
     expect(screen.getByRole("img", { name: "Profile" })).toHaveAttribute("src", "https://cdn/profile.jpg");
     expect(screen.getByText("Asia/Kolkata")).toBeInTheDocument();
     expect(containerOf(screen.getByText(cfg.shown[0]), "div")).toHaveTextContent(cfg.shown[1]);
+  });
+
+  it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", () => {
+    open({ ...record, profilePhoto: RAW_S3_PROFILE, photos: [{ url: RAW_S3_GALLERY }], govtIDImage: RAW_S3_GOVT_ID, govtIDType: "Aadhaar" });
+    const profileSrc = screen.getByRole("img", { name: "Profile" }).getAttribute("src");
+    expect(profileSrc).not.toContain("s3.ap-south-1.amazonaws.com");
+    expect(profileSrc).toBe(`${cdnBase}u1/profile.jpg`);
+    const gallerySrc = screen.getByRole("img", { name: "Gallery item 1" }).getAttribute("src");
+    expect(gallerySrc).not.toContain("s3.ap-south-1.amazonaws.com");
+    expect(gallerySrc).toBe(`${cdnBase}u1/gallery1.jpg`);
+    if (cfg.kind === "service provider") {
+      const govtIdImg = screen.getByRole("img", { name: "Government ID" });
+      expect(govtIdImg.getAttribute("src")).not.toContain("s3.ap-south-1.amazonaws.com");
+      expect(govtIdImg).toHaveAttribute("src", `${cdnBase}u1/govtid.jpg`);
+    } else {
+      expect(screen.queryByRole("img", { name: "Government ID" })).toBeNull();
+    }
   });
 
   it("a sparse record shows placeholders", () => {

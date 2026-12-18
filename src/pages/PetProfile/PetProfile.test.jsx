@@ -8,6 +8,9 @@ import { deletePet, updatePetDetails } from "../../utils/Functions/Pets/petsApi"
 import { setMatchingDiscovery } from "../../utils/Functions/Match/matchApi";
 import { toast } from "react-toastify";
 import { currentLocation, currentLocationState, renderRoute } from "../../testSupport/renderRoute";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../../components/Navbar", () => () => null);
@@ -57,6 +60,17 @@ describe("owner", () => {
     expect(screen.getByRole("img", { name: "Bruno" })).toHaveAttribute("src", "https://img/b.jpg");
     expect(screen.getByRole("button", { name: "Edit Breed" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Report owner/ })).toBeNull();
+  });
+
+  it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", async () => {
+    getPetById.mockResolvedValue({
+      ...myPet,
+      profilePhoto: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/p1/cover.jpg",
+    });
+    open();
+    const src = await screen.findByRole("img", { name: "Bruno" }).then((img) => img.getAttribute("src"));
+    expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+    expect(src).toBe(`${cdnBase}p1/cover.jpg`);
   });
 
   it("edits every field and saves, then returns to My Pets", async () => {

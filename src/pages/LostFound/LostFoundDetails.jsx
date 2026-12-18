@@ -37,6 +37,7 @@ import {
 } from "../../utils/Functions/LostFound/lostFoundUtils";
 import defaultPhoto from "../../images/svgfiles/lost-found-pet-placeholder.svg";
 import { LostFoundPetPhoto } from "./LostFoundPetPhoto";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 import { LostFoundContactReporterModal } from "./LostFoundContactReporterModal";
 import { ReportUserButton } from "../../components/ReportUser/ReportUserButton";
 import { LostFoundSightingsPanel } from "./LostFoundSightingsPanel";
@@ -417,7 +418,7 @@ export const LostFoundDetailsPage = () => {
                       ) : null}
                       {reunionStory.photoUrl ? (
                         <img
-                          src={reunionStory.photoUrl}
+                          src={resolveS3UrlForDisplay(reunionStory.photoUrl)}
                           alt="Reunion"
                           style={{ marginTop: 10, maxWidth: "100%", borderRadius: 12, maxHeight: 220, objectFit: "cover" }}
                         />

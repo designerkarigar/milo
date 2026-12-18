@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { StyledDayCareCard } from "./styledComponent";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const DayCareCard = ({ creche, onClick, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const DayCareCard = ({ creche, onClick, onLoginRequired }) => {
     return photo?.url || "";
   };
 
-  const imageUrl = getImageUrl();
+  const imageUrl = resolveS3UrlForDisplay(getImageUrl());
   const location = creche.location?.city || creche.location?.address || "N/A";
   const price = creche.pricingPerHour ? `₹${creche.pricingPerHour}/hr` : "N/A";
   const rating = Number(creche.summary?.rating) || 0;

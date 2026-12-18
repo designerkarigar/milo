@@ -17,6 +17,7 @@ import { toast } from "react-toastify";
 import { updateUserVerification } from "../../../utils/Functions/Users/updateUserVerification";
 import { useImageModal, formatDate, asList, parseList, formatHoursSlot } from "./CommonDetailUtils";
 import { updateService } from "../../../utils/Functions/services/updateService";
+import { resolveS3UrlForDisplay } from "../../../utils/Functions/Others/resolveS3Url";
 
 /** The first of several list fields that has entries (field names changed over time). */
 const firstNonEmpty = (...values) => values.map(asList).find((list) => list.length > 0) || [];
@@ -277,7 +278,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                       <div className="text-center">
                         <h6>Profile Photo</h6>
                         <img
-                          src={initialData.profilePhoto}
+                          src={resolveS3UrlForDisplay(initialData.profilePhoto)}
                           alt="Profile"
                           style={{
                             width: "100%",
@@ -287,7 +288,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                             border: "2px solid #dee2e6",
                             cursor: "pointer",
                           }}
-                          onClick={() => openImageModal(initialData.profilePhoto)}
+                          onClick={() => openImageModal(resolveS3UrlForDisplay(initialData.profilePhoto))}
                           onError={(e) => {
                             e.target.style.display = "none";
                           }}
@@ -513,7 +514,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                       <div className="mb-2">
                         <strong>Government ID:</strong>
                         <img
-                          src={initialData.govtIDImage}
+                          src={resolveS3UrlForDisplay(initialData.govtIDImage)}
                           alt="Government ID"
                           style={{
                             width: "200px",
@@ -522,7 +523,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                             marginTop: "8px",
                             cursor: "pointer",
                           }}
-                          onClick={() => openImageModal(initialData.govtIDImage)}
+                          onClick={() => openImageModal(resolveS3UrlForDisplay(initialData.govtIDImage))}
                         />
                       </div>
                     )}
@@ -905,7 +906,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                             )}
                           </div>
                           <img
-                            src={photo.url}
+                            src={resolveS3UrlForDisplay(photo.url)}
                             alt={`Gallery item ${idx + 1}`}
                             style={{
                               width: "100%",
@@ -921,7 +922,7 @@ const ServiceProviderDetailPage = ({ data: initialData, onChanged = async () => 
                                 : "2px solid #dee2e6",
                               cursor: "pointer",
                             }}
-                            onClick={() => openImageModal(photo.url)}
+                            onClick={() => openImageModal(resolveS3UrlForDisplay(photo.url))}
                             onError={(e) => {
                               e.target.style.display = "none";
                             }}

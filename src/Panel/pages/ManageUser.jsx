@@ -20,6 +20,7 @@ import { FadeLoader } from "react-spinners";
 import SuspendUserControl from "../components/SuspendUser/SuspendUserControl";
 import ActivityTable from "../components/Activity/ActivityTable";
 import { loginPlatformLabel, loginProviderLabel } from "../../utils/Functions/Admin/activityApi";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const ACTIVITY_TABS = [
   { key: "logins", label: "Sign-ins" },
@@ -223,7 +224,7 @@ const ManageUser = () => {
                         <div className="text-center">
                           <h6>Profile Photo</h6>
                           <img
-                            src={profilePhotoUrl}
+                            src={resolveS3UrlForDisplay(profilePhotoUrl)}
                             alt="Profile"
                             style={{
                               width: "100%",
@@ -233,7 +234,7 @@ const ManageUser = () => {
                               border: "2px solid #dee2e6",
                               cursor: "pointer",
                             }}
-                            onClick={() => openImageModal(profilePhotoUrl)}
+                            onClick={() => openImageModal(resolveS3UrlForDisplay(profilePhotoUrl))}
                             onError={(e) => {
                               e.target.style.display = "none";
                             }}
@@ -509,7 +510,7 @@ const ManageUser = () => {
                               </CBadge>
                             )}
                             <img
-                              src={photo.url}
+                              src={resolveS3UrlForDisplay(photo.url)}
                               alt={`Gallery item ${idx + 1}`}
                               style={{
                                 width: "100%",
@@ -519,7 +520,7 @@ const ManageUser = () => {
                                 border: "2px solid #dee2e6",
                                 cursor: "pointer",
                               }}
-                              onClick={() => openImageModal(photo.url)}
+                              onClick={() => openImageModal(resolveS3UrlForDisplay(photo.url))}
                               onError={(e) => {
                                 e.target.style.display = "none";
                               }}

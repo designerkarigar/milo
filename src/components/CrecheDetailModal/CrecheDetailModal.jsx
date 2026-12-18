@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { StyledCrecheDetailModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
 import EntityReviews from "../EntityReviews";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -66,7 +67,7 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
             {/* Main Image */}
             {getImageUrl() && (
               <div className="detail-image-container">
-                <img src={getImageUrl()} alt={creche.crecheName} />
+                <img src={resolveS3UrlForDisplay(getImageUrl())} alt={creche.crecheName} />
               </div>
             )}
 
@@ -221,7 +222,7 @@ const CrecheDetailModal = ({ creche, isOpen, onClose, onLoginRequired }) => {
                 <div className="photos-grid">
                   {gallery.map((item, idx) => (
                       <div key={idx} className="photo-item">
-                        <img src={item.url} alt={`${creche.crecheName} (${idx + 1})`} />
+                        <img src={resolveS3UrlForDisplay(item.url)} alt={`${creche.crecheName} (${idx + 1})`} />
                       </div>
                     ))}
                 </div>

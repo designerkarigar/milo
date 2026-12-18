@@ -33,6 +33,7 @@ import {
   pickWitnessDisplayName,
   sightingStableId,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const MAX_DRAG = 28;
 
@@ -290,7 +291,7 @@ export function LostFoundSightingsPanel({
                         ) : null}
                         {s.photoUrl ? (
                           <SightingImageWrap>
-                            <img src={s.photoUrl} alt="Sighting" />
+                            <img src={resolveS3UrlForDisplay(s.photoUrl)} alt="Sighting" />
                           </SightingImageWrap>
                         ) : null}
                         {s.notes ? (

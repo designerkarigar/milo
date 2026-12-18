@@ -11,6 +11,7 @@ import { useRequireLogin } from "../../utils/hooks/useRequireLogin";
 import { loggedInUser } from "../../utils/Functions/Users/loggedInUser";
 import { updateMyProfile, updateMyProfilePhoto } from "../../utils/Functions/Users/profileApi";
 import { IMAGE_ACCEPT, imageFileProblem, imageFileToJpegBase64 } from "../../utils/Functions/Others/imageFile";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const toForm = (user) => ({
   firstName: user?.firstName || "",
@@ -98,7 +99,7 @@ export const Profile = () => {
   };
 
   // Reads return the profile photo as `profilePhoto`; `photos[]` holds only the other photos.
-  const photo = photoPreview || user?.profilePhoto || user?.photos?.[0]?.url;
+  const photo = photoPreview || resolveS3UrlForDisplay(user?.profilePhoto || user?.photos?.[0]?.url);
   const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.userName || "";
 
   return (

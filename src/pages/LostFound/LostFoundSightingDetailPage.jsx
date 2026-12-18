@@ -18,6 +18,7 @@ import {
   pickSightingWitnessLabel,
   sightingStableId,
 } from "../../utils/Functions/LostFound/lostFoundUtils";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 export const LostFoundSightingDetailPage = () => {
   const { uid, sightingUid } = useParams();
@@ -150,7 +151,7 @@ export const LostFoundSightingDetailPage = () => {
               ) : null}
               {sighting.photoUrl ? (
                 <div style={{ borderRadius: 16, overflow: "hidden", marginBottom: 16 }}>
-                  <img src={sighting.photoUrl} alt="" style={{ width: "100%", display: "block" }} />
+                  <img src={resolveS3UrlForDisplay(sighting.photoUrl)} alt="" style={{ width: "100%", display: "block" }} />
                 </div>
               ) : null}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>

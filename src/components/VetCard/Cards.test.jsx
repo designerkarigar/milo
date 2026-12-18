@@ -5,6 +5,10 @@ import VetCard from "./VetCard";
 import DayCareCard from "../DayCareCard/DayCareCard";
 import { useAuth } from "../../contexts/AuthContext";
 import { currentLocation, currentLocationState, renderRoute } from "../../testSupport/renderRoute";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
+const RAW_S3_URL = "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/private.jpg";
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 
@@ -38,6 +42,13 @@ describe.each([
     expect(screen.getByText("✓ Verified")).toBeInTheDocument();
     expect(screen.getByRole("img")).not.toHaveAttribute("src", "id.jpg");
     shows.forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
+  });
+
+  it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", () => {
+    show({ profilePhoto: RAW_S3_URL, photos: [{ url: "id.jpg", isIdProof: true }, { url: RAW_S3_URL }] });
+    const src = screen.getByRole("img").getAttribute("src");
+    expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+    expect(src).toBe(`${cdnBase}u1/private.jpg`);
   });
 
   it("a sparse listing shows placeholders", () => {

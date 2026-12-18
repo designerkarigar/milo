@@ -14,6 +14,7 @@ import { setMatchingDiscovery } from "../../utils/Functions/Match/matchApi";
 import { useAuth } from "../../contexts/AuthContext";
 import { LoginModal } from "../../components/LoginModal";
 import { PetLookupDatalists, PET_BREED_LIST_ID, PET_TYPE_LIST_ID } from "../../components/PetLookupDatalists";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const DETAIL_FIELDS = [
   { key: "petType", label: "Pet Type", listId: PET_TYPE_LIST_ID },
@@ -143,10 +144,11 @@ export const PetProfilePage = () => {
 
   const profileImage = useMemo(() => {
     if (!pet) return defaultAvatar;
-    if (pet.profilePhoto) return pet.profilePhoto;
+    if (pet.profilePhoto) return resolveS3UrlForDisplay(pet.profilePhoto);
     if (Array.isArray(pet.photos) && pet.photos.length > 0) {
       const firstPhoto = pet.photos[0];
-      return typeof firstPhoto === "string" ? firstPhoto : firstPhoto?.url || defaultAvatar;
+      const url = typeof firstPhoto === "string" ? firstPhoto : firstPhoto?.url;
+      return url ? resolveS3UrlForDisplay(url) : defaultAvatar;
     }
     return defaultAvatar;
   }, [pet]);

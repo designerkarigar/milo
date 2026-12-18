@@ -14,13 +14,15 @@ import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightin
 import { uploadPetImageToFirebase } from "../../utils/Functions/Pets/uploadPetImageToFirebase";
 import { toast } from "react-toastify";
 import { currentLocation, renderRoute } from "../../testSupport/renderRoute";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../../components/Navbar", () => () => null);
 jest.mock("../../components/Footer", () => () => null);
 jest.mock("./LostFoundPetPhoto", () => ({ LostFoundPetPhoto: ({ alt }) => <img alt={alt} /> }));
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn(), success: jest.fn(), info: jest.fn() } }));
-jest.mock("../../utils/Functions/Others/resolveS3Url", () => ({ resolveS3UrlForDisplay: (u) => u, parseAwsS3HttpUrlToObjectKey: () => "" }));
 jest.mock("../../utils/Functions/LostFound/lostAndFoundApi", () => ({
   closeLostFoundReport: jest.fn(),
   deleteLostFoundReport: jest.fn(),
@@ -111,6 +113,20 @@ describe("viewing a report", () => {
     fetchLostAndFoundById.mockResolvedValueOnce(FOUND);
     open("f1");
     expect(await screen.findByRole("heading", { name: "Found: Unknown Pet" })).toBeInTheDocument();
+  });
+
+  it("a raw (private) S3 URL in the reunion story photo is rewritten to the CDN, not rendered as-is", async () => {
+    fetchLostAndFoundById.mockResolvedValueOnce({
+      ...LOST,
+      status: "REUNITED",
+      reunionMessage: "Back with us!",
+      reunionPhoto: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/l1/reunion.jpg",
+    });
+    open();
+    expect(await screen.findByRole("heading", { name: "Reunited: Bruno" })).toBeInTheDocument();
+    const src = screen.getByRole("img", { name: "Reunion" }).getAttribute("src");
+    expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+    expect(src).toBe(`${cdnBase}l1/reunion.jpg`);
   });
 
   it("back and sighting buttons navigate", async () => {

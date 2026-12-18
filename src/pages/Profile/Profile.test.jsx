@@ -10,6 +10,9 @@ import { deleteMyAccount } from "../../utils/Functions/Users/accountApi";
 import { toast } from "react-toastify";
 import { currentLocation, renderRoute } from "../../testSupport/renderRoute";
 import { fileInputs } from "../../testSupport/dom";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../../components/Navbar", () => () => null);
@@ -58,6 +61,18 @@ it("shows my details, photo and sections", async () => {
   expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled(); // nothing changed yet
   expect(screen.getByRole("region", { name: "Saved addresses" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Delete account" })).toBeInTheDocument();
+});
+
+it("a raw (private) S3 URL in profilePhoto/photos is rewritten to the CDN, not rendered as-is", async () => {
+  loggedInUser.mockResolvedValue({
+    ...me,
+    profilePhoto: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/u1/cover.jpg",
+  });
+  open();
+  await screen.findByRole("heading", { name: "Asha R" });
+  const src = screen.getByRole("img").getAttribute("src");
+  expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(src).toBe(`${cdnBase}u1/cover.jpg`);
 });
 
 it("a profile with no name or photo shows initials from the user name", async () => {

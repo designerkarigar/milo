@@ -10,6 +10,7 @@ import { StyledMyPets } from "./styledComponent";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { readAvailableForAdoption } from "../../utils/Functions/Pets/petAdoptionField";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 export const MyPetsPage = () => {
   const navigate = useNavigate();
@@ -165,7 +166,7 @@ export const MyPetsPage = () => {
                       <div className="pet-card-image">
                         <img
                           src={
-                            pets[currentIndex].profilePhoto ||
+                            resolveS3UrlForDisplay(pets[currentIndex].profilePhoto) ||
                             "https://via.placeholder.com/400x300?text=No+Image"
                           }
                           alt={pets[currentIndex].name || "Pet"}

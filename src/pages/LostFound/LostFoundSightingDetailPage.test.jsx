@@ -7,6 +7,9 @@ import { fetchLostAndFoundById } from "../../utils/Functions/LostFound/lostAndFo
 import { fetchSightingsForReport } from "../../utils/Functions/LostFound/sightingsApi";
 import { toast } from "react-toastify";
 import { currentLocation, renderRoute } from "../../testSupport/renderRoute";
+import { StaticMediaBaseUrl } from "../../utils/Constants/Url";
+
+const cdnBase = StaticMediaBaseUrl.endsWith("/") ? StaticMediaBaseUrl : `${StaticMediaBaseUrl}/`;
 
 jest.mock("../../contexts/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("../../components/Navbar", () => () => null);
@@ -57,6 +60,17 @@ it("shows the sighting of a lost pet with map and report links", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Full report" }));
   expect(currentLocation()).toBe("/lost-found/r1");
+});
+
+it("a raw (private) S3 photoUrl is rewritten to the CDN, not rendered as-is", async () => {
+  fetchSightingsForReport.mockResolvedValue([
+    sightingRow({ photoUrl: "https://s3.ap-south-1.amazonaws.com/milo-s3-bucket-25/s1/photo.jpg" }),
+  ]);
+  open();
+  await screen.findByRole("heading", { name: "Lake Road" });
+  const src = screen.getByRole("img").getAttribute("src");
+  expect(src).not.toContain("s3.ap-south-1.amazonaws.com");
+  expect(src).toBe(`${cdnBase}s1/photo.jpg`);
 });
 
 it("toolbar link to the report", async () => {

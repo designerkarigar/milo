@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { StyledVetDetailModal } from "./styledComponent";
 import CloseIcon from "@mui/icons-material/Close";
 import EntityReviews from "../EntityReviews";
+import { resolveS3UrlForDisplay } from "../../utils/Functions/Others/resolveS3Url";
 
 const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
             {/* Main Image */}
             {getImageUrl() && (
               <div className="detail-image-container">
-                <img src={getImageUrl()} alt={vet.name} />
+                <img src={resolveS3UrlForDisplay(getImageUrl())} alt={vet.name} />
               </div>
             )}
 
@@ -216,7 +217,7 @@ const VetDetailModal = ({ vet, isOpen, onClose, onLoginRequired }) => {
                 <div className="photos-grid">
                   {gallery.map((item, idx) => (
                       <div key={idx} className="photo-item">
-                        <img src={item.url} alt={`${vet.name} (${idx + 1})`} />
+                        <img src={resolveS3UrlForDisplay(item.url)} alt={`${vet.name} (${idx + 1})`} />
                       </div>
                     ))}
                 </div>
